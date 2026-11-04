@@ -59,12 +59,13 @@ function bindSeg(id, attr, key, num){
 }
 
 /* ---------- 盤面 ---------- */
-SHTB.init({ onShoot(x){ if(Solo.running()) Solo.shoot(x); } });
+SHTB.init({ onShoot(x){ if(Solo.running()) Solo.shoot(x); else if(MP.isOnline()) MP.shoot(x); } });
 /* 鍵盤:1~5 直接射那一欄(桌機玩的時候順手) */
 addEventListener("keydown", e => {
   if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const n = +e.key;
   if(n >= 1 && n <= SHT.COLS && Solo.running()){ e.preventDefault(); Solo.shoot(n - 1); }
+  else if(n >= 1 && n <= SHT.COLS && MP.isOnline()){ e.preventDefault(); MP.shoot(n - 1); }
   else if((e.key === "p" || e.key === "P") && document.body.classList.contains("solo-on")) Solo.togglePause();
 });
 
@@ -86,7 +87,7 @@ $("shtSoloSettingsBtn").addEventListener("click", openSettings);
 $("shtSoloAgain").addEventListener("click", () => Solo.start());
 $("shtSoloHome").addEventListener("click", () => Solo.quit());
 
-/* ---------- 連線 / 房間(第三步才真的用到;接線先跟別頁一樣)---------- */
+/* ---------- 連線 / 房間 ---------- */
 $("mpCreate").addEventListener("click", () => MP.create($("mpName").value, $("mpRoomName").value));
 $("mpScan").addEventListener("click", () => MP.scanRooms());
 $("mpName").addEventListener("change", savePrefs);
@@ -100,6 +101,7 @@ $("leaveVeil").addEventListener("click", e => { if(e.target === $("leaveVeil")) 
 $("kickConfirm").addEventListener("click", () => MP.confirmKick());
 $("kickCancel").addEventListener("click", () => MP.cancelKick());
 $("kickVeil").addEventListener("click", e => { if(e.target === $("kickVeil")) MP.cancelKick(); });
+$("shtSecsSegMp").addEventListener("click", e => { const b = e.target.closest("button"); if(b) MP.setSecs(+b.dataset.secs); });
 $("scoreSeg").addEventListener("click", e => { const b = e.target.closest("button"); if(b) MP.setScoreMode(b.dataset.score); });
 $("wgMinus").addEventListener("click", () => MP.setWinGoal(MP.winGoal() - 1));
 $("wgPlus").addEventListener("click", () => MP.setWinGoal(MP.winGoal() + 1));
@@ -143,6 +145,7 @@ loadPrefs();
 Solo.loadOwn();
 syncSettingsUI();
 showScreen("home");
+autoJoinFromQuery(MP);   // 從主選單的「現在有人在玩」點過來(?join=1234)→ 直接進那間房
 setTimeout(maybeShowInstallTip, 1500);
 /* ★ 一定要是最後一行(見 bootReady 的註解;tools/test-boot.js 在守) */
 bootReady();

@@ -15020,6 +15020,8 @@ body.lf-page :is(.btn,.lf-floorbtn,.seg button){position:relative}
 .sht-rank b{font-family:'Fredoka','Nunito',sans-serif;font-size:15px}
 .sht-react-row{display:flex;justify-content:center;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
 body.solo-on .sht-react-row{display:none}
+/* 名單晶片後面的分數(連線對局中,adapter 的 chipTail) */
+.sht-chip-pts{font-family:'Fredoka',sans-serif;font-weight:700;font-size:13px;color:var(--accent);flex:none}
 
 /* ---------- 寬螢幕 / 橫置 ---------- */
 @media (min-width:700px),(orientation:landscape){

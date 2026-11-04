@@ -1,5 +1,5 @@
 /*! styles.css —— 這是**產生檔**,改這裡會被下一次 build 蓋掉。
-    真相在 styles.src.css(sha256 9351f89a4e520b8e93dd5c3ce4e368c9abf14bf4a9066554baf59a4f689278fe)
+    真相在 styles.src.css(sha256 f657b6fed5e95e8d5f73aef218563251099c9c092c4796ff8a6c9f9666f9528a)
     改樣式:改 styles.src.css → node tools/build-css.js
     為什麼要剝註解、為什麼產生檔沿用這個檔名:notes/13-CSS與版面.md */
   :root{color-scheme:only light}
@@ -7006,6 +7006,7 @@ body.lf-page :is(.btn,.lf-floorbtn,.seg button){position:relative}
 .sht-rank b{font-family:'Fredoka','Nunito',sans-serif;font-size:15px}
 .sht-react-row{display:flex;justify-content:center;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
 body.solo-on .sht-react-row{display:none}
+.sht-chip-pts{font-family:'Fredoka',sans-serif;font-weight:700;font-size:13px;color:var(--accent);flex:none}
 @media (min-width:700px),(orientation:landscape){
   :root{ --sht-tw:min(96vw, 720px); }
 }

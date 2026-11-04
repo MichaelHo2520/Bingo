@@ -75,9 +75,8 @@ if (false && window.top === window.self && !window.__noshell && location.protoco
           比的是誰判斷得好,不是誰運氣好。
         </div>
       </div>
-      <!-- ⚠ 第三步(連線競速)做完之前這顆鈕先藏起來:adapter 還是空殼 -->
-      <button class="btn primary block-btn home-btn hidden" id="shtGoOnline">🌐 連線競速</button>
-      <button class="btn primary block-btn home-btn" id="shtGoSolo">🎮 單機</button>
+      <button class="btn primary block-btn home-btn" id="shtGoOnline">🌐 連線競速</button>
+      <button class="btn ghost block-btn home-btn" id="shtGoSolo">🎮 單機</button>
     </div>
 
     <!-- 第二層:單機設定 -->
@@ -125,7 +124,7 @@ if (false && window.top === window.self && !window.__noshell && location.protoco
     </div>
   </section>
 
-  <!-- ====== 連線畫面(第三步接上;結構與其他遊戲相同,由 mp-core 控制)====== -->
+  <!-- ====== 連線畫面(結構與其他遊戲相同,由 mp-core 控制)====== -->
   <section class="panel hidden" id="mpConnect">
     <div class="mp-head">
       <button class="icon-btn" id="mpConnBack" type="button" title="回上一層" aria-label="回上一層">
@@ -189,10 +188,18 @@ if (false && window.top === window.self && !window.__noshell && location.protoco
     </div>
   </div>
 
-  <!-- ====== 大廳設定(第三步)====== -->
+  <!-- ====== 大廳設定 ====== -->
   <div class="scroll-area hidden" id="scrollArea">
     <section class="panel hidden" id="shtSetup">
       <div class="subtitle">競速設定</div>
+      <div class="hint" id="shtRuleHint"></div>
+      <div class="field">
+        <span class="field-label" id="shtSecsLabel">一局多久</span>
+        <div class="seg" id="shtSecsSegMp" aria-label="一局多久">
+          <button data-secs="180" class="on">3 分</button>
+          <button data-secs="300">5 分</button>
+        </div>
+      </div>
       <div class="field" id="scoreRow">
         <span class="field-label" id="scoreLabel">連線計分</span>
         <div class="seg" id="scoreSeg">
