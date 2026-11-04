@@ -13,6 +13,7 @@
 
 const SHTAI = (function(){
   const R = (typeof SHT !== "undefined") ? SHT : require("./rules.js");
+  const NOISE = { 1: 24, 2: 8, 3: 3 };
 
   /* 盤面評分:分數之外,看「還剩多少空間」與「接下來好不好接」 */
   function evalBoard(st){
@@ -62,9 +63,11 @@ const SHTAI = (function(){
     const legal = R.legalCols(st);
     if(!legal.length) return -1;
     if(level <= 1 && rnd() < 0.3) return legal[Math.floor(rnd() * legal.length)];
+    /* 評分加一點雜訊:同一串方塊下,好幾台電腦才不會每一步都一模一樣(對電腦 3 台時一眼就看得出來) */
+    const noise = NOISE[level] || NOISE[2];
     let best = -Infinity, out = legal[0];
     legal.forEach(x => {
-      const v = scoreMove(st, x, level >= 3) + rnd() * 0.01;   // 同分時別老是挑最左邊
+      const v = scoreMove(st, x, level >= 3) + rnd() * noise;
       if(v > best){ best = v; out = x; }
     });
     return out;
