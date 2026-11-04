@@ -129,7 +129,7 @@
      ★ v1.182.2 起真正的守門是 tools/test-registry.js(以 js/<game>/ 目錄為單一真相,
        反查每一張清單),它**不會跟著登記表一起漏**。 */
   #home,#gmkHome,#sdkHome,#mjHome,#m16Home,#svHome,#b2Home,#bjHome,#unHome,#dcHome,#cyHome,
-  #fcHome,#tqHome,#blkHome,#bubHome,#lfHome,
+  #fcHome,#tqHome,#blkHome,#bubHome,#lfHome,#shtHome,
   #mpConnect{flex:0 1 auto;min-height:0;
     overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   /* 填號分頁:改回 flex:1 撐滿(內容本來就有整片號碼格,不會空太多),讓準備列固定在最底,右下浮動鈕才有穩定的落點、不會壓到準備鈕 */
@@ -13527,19 +13527,19 @@ body.is-big .topbar{display:none}
    (晶片只有 22px 高),4px 看起來就是黏著框(台灣麻將 v1.178.1 的上手回報)。 */
 /* ⚠⚠ 需要列前綴的第 1 / 4 組:`.XX-room`(連線列與單機列**共用同一個 class**,
    所以一次到位)。加新遊戲要補這裡 —— 守門 tools/test-registry.js。 */
-body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room){
+body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room,.sht-room){
   display:flex;align-items:center;gap:8px;padding-top:6px;padding-bottom:6px}
 /* ② order:晶片列(foot)在 DOM 裡是最後一個,拉到最左邊;鈕那一列(.row)推到最右。
    ⚠⚠ 需要列前綴的第 2 / 4 組(同一份清單,但這裡要限定**直接子代**的 .row ——
      不限定的話 `body.is-big .row` 會打到那一列以外的每一條 row)。 */
-body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room) > .row{
+body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room,.sht-room) > .row{
   flex:none;order:3;margin-top:0}
 /* .mp-subrow 是共用 class 而且每頁只有一處(就在房間框裡)→ 不必列前綴。
    ⚠ 原本寫成 `.XX-room > .mp-subrow`,拿掉直接子代限制是安全的(整頁就這麼一個)。 */
 body.is-big .mp-subrow{order:2;flex:none;margin-top:0;font-size:10px;max-width:6em;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ⚠⚠ 需要列前綴的第 3 / 4 組:`.XX-room-foot`。加新遊戲要補這裡。 */
-body.is-big :is(.un-room-foot,.b2-room-foot,.bj-room-foot,.dc-room-foot,.gmk-room-foot,.sdk-room-foot,.mj-room-foot,.sv-room-foot,.fc-room-foot,.tq-room-foot,.cy-room-foot,.blk-room-foot,.bub-room-foot,.lf-room-foot){
+body.is-big :is(.un-room-foot,.b2-room-foot,.bj-room-foot,.dc-room-foot,.gmk-room-foot,.sdk-room-foot,.mj-room-foot,.sv-room-foot,.fc-room-foot,.tq-room-foot,.cy-room-foot,.blk-room-foot,.bub-room-foot,.lf-room-foot,.sht-room-foot){
   order:1;flex:1 1 0;min-width:0;margin-top:0}
 /* ③ 返回鍵 / 房名 / 局數三個一起收 —— 收掉它們讓出來的寬度就是給晶片的。
    ⚠ 「回不去」不是問題:大牌桌本來就是「先按『小』再做別的」,手機實體返回鍵也不受影響。
@@ -13549,7 +13549,7 @@ body.is-big :is(.un-room-foot,.b2-room-foot,.bj-room-foot,.dc-room-foot,.gmk-roo
 body.is-big .mp-leave-btn{display:none}
 body.is-big .mp-goal{display:none}
 /* ⚠⚠ 需要列前綴的第 4 / 4 組:`.XX-room-title`。加新遊戲要補這裡。 */
-body.is-big :is(.un-room-title,.b2-room-title,.bj-room-title,.dc-room-title,.gmk-room-title,.sdk-room-title,.mj-room-title,.sv-room-title,.fc-room-title,.tq-room-title,.cy-room-title,.blk-room-title,.bub-room-title,.lf-room-title){
+body.is-big :is(.un-room-title,.b2-room-title,.bj-room-title,.dc-room-title,.gmk-room-title,.sdk-room-title,.mj-room-title,.sv-room-title,.fc-room-title,.tq-room-title,.cy-room-title,.blk-room-title,.bub-room-title,.lf-room-title,.sht-room-title){
   display:none}
 /* ④ ⛶ / ⚙️ 跟著頂列一起消失(兩條是同一件事的兩半,見檔頭)。
    ★ `.tools-docked` 只會被 dockTools() 掛到那一條列上 → 不必列前綴。 */
@@ -14898,10 +14898,10 @@ body.lf-page :is(.btn,.lf-floorbtn,.seg button){position:relative}
 /* ---------- 進場 ---------- */
 .sht-home{display:flex;flex-direction:column}
 .sht-pick{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-.sht-hero{display:flex;justify-content:center;gap:6px;margin:16px 0 10px}
-.sht-ht{width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;
-        font-family:'Fredoka','Nunito',sans-serif;font-weight:700;font-size:26px;color:#fff;
-        box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.28)}
+/* 進場插圖。⚠ 與首頁卡 .gc-art.sht-cart **指向同一個檔案**(紅線 11);
+   首頁那張一律掛 .sht-cart,**不可掛** .sht-art(96px 定義在 .gc-art 後面 → 卡會高一截)。 */
+.sht-art{width:96px;height:96px;display:block;margin:14px auto 8px}
+.sht-cart{}
 .sht-tag{text-align:center;font-family:'Fredoka','Nunito',sans-serif;font-weight:600;font-size:14.5px;color:var(--text)}
 /* ★ 進場頁唯一會縮、會捲的一塊(同泡泡 .bub-intro 的理由:別把開局鈕推出畫面) */
 .sht-intro{margin-top:14px;flex:0 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain;
@@ -15032,7 +15032,7 @@ body.solo-on .sht-react-row{display:none}
   .sht-home{overflow-y:auto;overscroll-behavior:contain}
   .sht-home > .sht-pick{flex:none}
   .sht-intro{min-height:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
-  .sht-hero{margin:6px 0 4px}
+  .sht-art{transform:scale(.76);transform-origin:center top;margin:6px auto 0}
   .sht-play{gap:4px;margin-top:4px}
   .sht-room{padding:6px 10px}
 }

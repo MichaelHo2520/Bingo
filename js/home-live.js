@@ -160,7 +160,13 @@ const HomeLive = (function(){
          **不用 🫧**(U+1FAE7,Unicode 14):舊 Android / Windows 10 沒有這個字形,會變豆腐方框。
        ⚠ **不帶 joinMid**(一局就是一局),但可以觀戰(adapter 的 spectate 旗標)。 */
     { key:"bubble", index:"bubble_index", rooms:"bubble_rooms", name:"泡泡對戰", icon:"🔮", badge:"hlBadgeBubble", max:4, href:"bubble.html" },
-    { key:"lift", index:"lift_index", rooms:"lift_rooms", name:"電梯來了", icon:"↕", badge:"hlBadgeLift", max:8, href:"lift.html" }
+    { key:"lift", index:"lift_index", rooms:"lift_rooms", name:"電梯來了", icon:"↕", badge:"hlBadgeLift", max:8, href:"lift.html" },
+    /* ★ 第十八個遊戲:2048。max 必須與 js/shoot/adapter.js 的 maxPlayers 一致(**6**)。
+       ⚠ 頁面 / 目錄叫 shoot,但 Firebase 節點是 sht_index / sht_rooms、CSS 前綴與圖檔也是 sht,
+         所以這裡的 key 是 **sht**(必須等於 index 去掉 "_index",否則 game_stats 永遠對不上);
+         index.html 那張卡的 data-gk 也是 "sht"。
+       ⚠ icon 用 🔢(U+1F522,Unicode 6)—— 舊裝置也有字形,而且與另外十七個都不撞。 */
+    { key:"sht", index:"sht_index", rooms:"sht_rooms", name:"2048", icon:"🔢", badge:"hlBadgeShoot", max:6, href:"shoot.html" }
   ];
 
   /* ==========================================================================
@@ -197,13 +203,13 @@ const HomeLive = (function(){
        而它每一列的註解是按上線先後寫的沿革。兩件事分開:登記用 GAMES、同分用這一張。
      ⚠ 漏列的遊戲一律排在最後(不會消失),守門在 tools/test-registry.js(每個遊戲都要列)。 */
   const DEFAULT_ORDER=["dw","dc","mj16","blocks","uno","fc","chengyu","mahjong","tq",
-                       "sudoku","big2","sevens","bingo","gomoku","bj","bubble","lift"];
+                       "sudoku","big2","sevens","bingo","gomoku","bj","bubble","lift","sht"];
   /* ★★ 新遊戲置頂(使用者:「新遊戲放第一個可以,但也不可以一直放,有辦法類似幾天後就自動照順序嗎」)
      —— 期限之前排第一個、徽章寫「NEW」;期限一過**自動**回到照場次排(不必任何人動手)。
      ⚠ 置頂只在**套用**的時候疊上去(applyRank),排名本身與 localStorage 的快取都不含它 ——
        所以過期那天,舊快取照樣套得上,只是 NEW 那一張自己回到它該在的位置。
      ⚠ 時間一律帶 +08:00(台灣時間的那一天結束),不寫時區的話各台手機會差好幾個小時。 */
-  const NEW_UNTIL={ lift:"2026-10-04T23:59:59+08:00" };
+  const NEW_UNTIL={ lift:"2026-10-04T23:59:59+08:00", sht:"2026-11-11T23:59:59+08:00" };
   let nowFn=()=>Date.now();                       // ★ 測試用出口:setNow() 換掉它(量得到過期前 / 過期後)
   function isNew(key){ const t=NEW_UNTIL[key]; return !!t && nowFn()<Date.parse(t); }
   function defIdx(key){ const i=DEFAULT_ORDER.indexOf(key); return i<0 ? 999 : i; }

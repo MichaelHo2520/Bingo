@@ -17,10 +17,9 @@
 <!-- 2048 · v2.20.0 -->
 <meta name="version" content="2.20.0">
 <!-- 外殼:沒被 app.html 包住就自己跳進去(理由見 app.html;__noshell 是 e2e 測試頁的逃生口)
-     ⚠ app.html 的 PAGES 一定要有 shoot 這個 key,否則深層連結會靜靜退回 Bingo
-     ⚠⚠ 第二步(單機頁)還沒註冊 → 先不跳外殼,直接開這一頁就能玩;註冊時(第四步)換回跟別頁一樣的那一行 -->
+     ⚠ app.html 的 PAGES 一定要有 shoot 這個 key,否則深層連結會靜靜退回 Bingo -->
 <script>
-if (false && window.top === window.self && !window.__noshell && location.protocol !== "file:")
+if (window.top === window.self && !window.__noshell && location.protocol !== "file:")
   location.replace("app.html#shoot");
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,11 +55,8 @@ if (false && window.top === window.self && !window.__noshell && location.protoco
     </div>
 
     <div id="shtPickMode" class="sht-pick">
-      <!-- 進場插圖。⚠ 第四步會換成 img/sht-icon.png(與首頁卡同一個檔,.claude/rules/icons.md);
-           現在先用三顆方塊排出來 -->
-      <div class="sht-hero" aria-hidden="true">
-        <span class="sht-ht" style="background:#ffb238">2</span><span class="sht-ht" style="background:#ff7a59">0</span><span class="sht-ht" style="background:#ff4f8b">4</span><span class="sht-ht" style="background:#a35cff">8</span>
-      </div>
+      <!-- 進場插圖:與首頁卡 .gc-art.sht-cart 指向同一個檔(.claude/rules/icons.md) -->
+      <img class="sht-art" src="img/sht-icon.png" alt="疊在一起的數字方塊 2、4、8、2048" width="192" height="192">
       <div class="sht-tag display">把數字射上去,一樣的就合起來</div>
       <div class="sht-intro">
         <div class="sht-howto">
