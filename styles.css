@@ -1,5 +1,5 @@
 /*! styles.css —— 這是**產生檔**,改這裡會被下一次 build 蓋掉。
-    真相在 styles.src.css(sha256 b72b9613a305b80192a137a55e9f301abc8ee669a3f8e95efddc7a18a6b794e1)
+    真相在 styles.src.css(sha256 76ee68e9fcf605a4442ea06f709af8481d6ef8249aeb1bf936557f8cd030ccdc)
     改樣式:改 styles.src.css → node tools/build-css.js
     為什麼要剝註解、為什麼產生檔沿用這個檔名:notes/13-CSS與版面.md */
   :root{color-scheme:only light}
@@ -6887,6 +6887,7 @@ body.lf-page :is(.btn,.lf-floorbtn,.seg button){position:relative}
   --sht-glass:rgba(10,12,26,.34);
   --sht-line:rgba(255,255,255,.12);
   --sht-lane:rgba(255,255,255,.05);
+  --sht-hi:#ffd93d;
 }
 :root[data-theme="bubblegum"]{ --sht-glass:rgba(48,14,38,.20); --sht-line:rgba(120,50,100,.22); --sht-lane:rgba(96,40,84,.08); }
 :root[data-theme="arcade"]{ --sht-glass:rgba(0,0,0,.46); --sht-line:rgba(255,230,0,.22); }
@@ -6983,9 +6984,39 @@ body.lf-page :is(.btn,.lf-floorbtn,.seg button){position:relative}
             font-family:'Fredoka','Nunito',sans-serif;font-weight:700;font-size:24px;
             color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65)}
 .sht-paused.hidden{display:none}
+.sht-pop-mult{color:var(--sht-hi);font-size:17px}
+.sht-chain{position:absolute;left:50%;top:38%;z-index:6;pointer-events:none;translate:-50% -50%;white-space:nowrap;
+           font-family:'Fredoka','Nunito',sans-serif;font-weight:700;font-size:calc(var(--sht-c,56px) * .6);color:var(--sht-hi);
+           text-shadow:0 3px 0 #a3420e,0 6px 18px rgba(0,0,0,.6);animation:sht-chain .9s ease-out forwards}
+@keyframes sht-chain{0%{scale:.4;opacity:0}25%{scale:1.15;opacity:1}70%{scale:1;opacity:1}100%{scale:1;opacity:0}}
+.sht-lane-aim{background:rgba(255,255,255,.13)}
+.sht-ghost{opacity:.55;outline:2px dashed #fff;outline-offset:-2px;z-index:3;box-shadow:none}
+.sht-glow{z-index:2;animation:sht-glow .8s ease-in-out infinite}
+@keyframes sht-glow{0%,100%{box-shadow:0 0 0 3px #fff,0 0 18px 4px rgba(255,255,255,.65)}
+                    50%{box-shadow:0 0 0 3px rgba(255,255,255,.55),0 0 8px 2px rgba(255,255,255,.25)}}
+.sht-plabel{position:absolute;left:0;top:0;z-index:5;pointer-events:none;white-space:nowrap;
+            font-size:12.5px;font-weight:800;line-height:1.3;padding:4px 9px;border-radius:999px;
+            background:rgba(0,0,0,.74);color:#fff}
+.sht-plabel em{font-style:normal;color:var(--sht-hi)}
+.sht-guide{flex:none;width:100%;max-width:min(100%, 420px);z-index:6;background:#fff;color:#1b1530;border-radius:14px;
+           padding:10px 13px;font-size:13.5px;line-height:1.55;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.sht-guide.hidden{display:none}
+.sht-guide b{color:#d4472a}
+.sht-guide-step{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;color:rgba(27,21,48,.5);margin-bottom:2px}
+.sht-guide-skip{border:0;background:none;padding:2px 0 2px 10px;font:inherit;font-size:11.5px;font-weight:800;color:rgba(27,21,48,.55);cursor:pointer;text-decoration:underline}
+.sht-guide-go{display:block;margin-top:8px;width:100%;border:0;border-radius:10px;padding:8px;font:inherit;font-weight:800;
+              background:var(--accent);color:#fff;cursor:pointer}
+.sht-lane-target{background:rgba(255,217,61,.16);box-shadow:inset 0 0 0 2px rgba(255,217,61,.75);animation:sht-target 1.1s ease-in-out infinite}
+@keyframes sht-target{50%{box-shadow:inset 0 0 0 2px rgba(255,217,61,.25)}}
+.sht-lane-dim{opacity:.2}
+.sht-hand{position:absolute;left:0;top:0;z-index:7;pointer-events:none;translate:-50% 0;line-height:1;
+          animation:sht-hand 1.1s ease-in-out infinite}
+@keyframes sht-hand{50%{transform:translateY(-12px)}}
+.sht-guide-link{display:block;margin:10px auto 0;border:0;background:none;padding:4px 8px;font:inherit;font-size:13px;font-weight:800;
+                color:var(--accent);cursor:pointer;text-decoration:underline}
 @media (prefers-reduced-motion:reduce){
   .sht-tile{transition:none}
-  .sht-bump,.sht-lane-hit{animation:none}
+  .sht-bump,.sht-lane-hit,.sht-glow,.sht-lane-target,.sht-hand{animation:none}
 }
 .sht-foes{flex:none;width:100%;display:flex;justify-content:center;align-items:flex-end;gap:10px;overflow:hidden}
 .sht-foe{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}

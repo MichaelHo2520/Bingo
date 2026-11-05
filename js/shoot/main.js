@@ -78,6 +78,9 @@ bindSeg("shtFoeSeg", "foes", "foes", true);
 bindSeg("shtLvSeg", "lv", "lv", true);
 bindSeg("shtSecsSeg", "secs", "secs", true);
 $("shtStartSolo").addEventListener("click", () => { markAudioArmed(); Sound.wake(); Solo.start(); });
+/* 第一次玩的引導:第一次按「開始」會自動跑;這顆是想再看一次的人用的(看完回選單) */
+$("shtGuideAgain").addEventListener("click", () => { markAudioArmed(); Sound.wake(); Solo.tutorial(); });
+$("shtGuide").addEventListener("click", e => { const b = e.target.closest("button[data-act]"); if(b) Solo.tutAct(b.dataset.act); });
 
 /* ---------- 單機列 ---------- */
 $("shtSoloExit").addEventListener("click", () => Solo.quit());

@@ -37,10 +37,13 @@ const SHT = (function(){
        權重偏小(越小越常出)。數字由 tools/sim-shoot.js 讓電腦自打量測後定的。
      ========================================================================== */
   /* 2026-11-03 量測(sim-shoot,每難度 30 局):新手平均撐 260 發、普通 450、高手 880。
-     上限只到 128 時普通難度能撐上千發 —— 大方塊一直不來,盤面永遠清得掉,一局停不下來。 */
-  const CAP0 = 4;            // 開局最大出到 16
+     上限只到 128 時普通難度能撐上千發 —— 大方塊一直不來,盤面永遠清得掉,一局停不下來。
+     2026-11-05 調硬(使用者回報「亂射也消得掉很多、感覺不到難度」):舊值 CAP0 4 / RAMP 35 / 權重 cap−e+1
+     時亂射平均撐 114 發、有 34% 的發數合得到,前 60 發判斷好壞的分差不到兩倍。
+     開局就混入 32 / 64、權重放平(開根號),亂射早早就被懲罰。量測數字見 notes/plan/PLAN-2048射擊.md 第九節。 */
+  const CAP0 = 6;            // 開局最大出到 64
   const CAP_MAX = 9;         // 最多出到 512
-  const RAMP = 35;           // 每 35 發上限加一級
+  const RAMP = 30;           // 每 30 發上限加一級
   const capAt = k => Math.min(CAP_MAX, CAP0 + Math.floor(k / RAMP));
 
   function rng(seed, salt){
@@ -55,17 +58,55 @@ const SHT = (function(){
     f();                                // 丟掉第一個(相近的 seed 第一顆會一樣)
     return f;
   }
-  /* 權重:指數 e 的權重 = cap − e + 1(cap = 4 時 2 / 4 / 8 / 16 的比例是 4:3:2:1) */
+  /* 權重:指數 e 的權重 = √(cap − e + 1),仍然越小越常出,但差距比線性小很多
+     (cap = 6 時 2 / 4 / 8 / 16 / 32 / 64 約 2.4 : 2.2 : 2 : 1.7 : 1.4 : 1) */
+  const weight = (cap, e) => Math.sqrt(cap - e + 1);
   function pieceAt(seed, k){
     const cap = capAt(k);
     const r = rng(seed, 0x2c1b3c6d ^ k)();
-    const total = cap * (cap + 1) / 2;
+    let total = 0;
+    for(let e = 1; e <= cap; e++) total += weight(cap, e);
     let x = r * total;
     for(let e = 1; e <= cap; e++){
-      x -= cap - e + 1;
+      x -= weight(cap, e);
       if(x < 0) return e;
     }
     return cap;
+  }
+
+  /* ==========================================================================
+     一之二、開局預擺(2026-11-05)
+     ──────────────────────────────────────────────────────────────────────────
+       空盤開局的前五發只是貼在天花板,「合併」根本沒出現,第一次玩的人看不懂在玩什麼。
+       天花板先擺 5~10 顆:第一列 16 / 32 / 64,第二列 2 / 4 / 8(大的在上、小的在下 = 好接的形狀)。
+       ★ 只由 seed 決定(紅線 ① 的延伸):同一局大家拿到同一盤。
+       ★ 不可以有兩顆相鄰同值(否則開局就違反 G 節的不變式);
+         並盡量讓**第一發**有一欄能直接合 —— 一開局就看得到合併。
+     ========================================================================== */
+  function presetCols(seed){
+    const r = rng(seed, 77);
+    const cols = [];
+    const clash = (x, i, e) => (i > 0 && cols[x][i - 1] === e) || (x > 0 && cols[x - 1][i] === e);
+    for(let x = 0; x < COLS; x++){
+      cols.push([]);
+      const h = r() < 0.55 ? 2 : 1;
+      for(let i = 0; i < h; i++){
+        const pool = (i === 0 ? [4, 5, 6] : [1, 2, 3]).filter(e => !clash(x, i, e));
+        cols[x].push(pool[Math.floor(r() * pool.length)]);
+      }
+    }
+    const first = pieceAt(seed, 0);
+    if(!cols.some(c => c[c.length - 1] === first)){
+      const ok = (x, i) => !(i > 0 && cols[x][i - 1] === first) &&
+        !(x > 0 && cols[x - 1][i] === first) && !(x < COLS - 1 && cols[x + 1][i] === first);
+      /* 先試中間的欄(手指最順);最下面那顆換成第一發,換不了就在底下多擺一顆 */
+      for(const x of [2, 1, 3, 0, 4]){
+        const i = cols[x].length - 1;
+        if(ok(x, i)){ cols[x][i] = first; break; }
+        if(cols[x].length < 3 && ok(x, i + 1) && cols[x][i] !== first){ cols[x].push(first); break; }
+      }
+    }
+    return cols;
   }
 
   /* ==========================================================================
@@ -73,17 +114,28 @@ const SHT = (function(){
      ──────────────────────────────────────────────────────────────────────────
        cols[x] = 第 x 欄由上(天花板)往下的指數陣列,長度就是高度,沒有空洞。
        k = 已經射了幾發(= 目前這顆的序號)。
+       script(只有單機的第一次引導用)= 固定的方塊順序,有它就不看 seed。
      ========================================================================== */
   function newGame(seed){
     const st = { seed: (seed >>> 0) || 1, cols: [], k: 0, score: 0, top: 0, dead: false };
-    for(let x = 0; x < COLS; x++) st.cols.push([]);
+    st.cols = presetCols(st.seed);
+    st.cols.forEach(c => c.forEach(v => { if(v > st.top) st.top = v; }));
+    return st;
+  }
+  /* 引導用:指定盤面與方塊順序(script[k] = 第 k 發;用完之後一直出 2) */
+  function scripted(cols, script){
+    const st = { seed: 1, cols: cols.map(c => c.slice()), k: 0, score: 0, top: 0, dead: false, script: script.slice() };
+    st.cols.forEach(c => c.forEach(v => { if(v > st.top) st.top = v; }));
     return st;
   }
   function clone(st){
-    return { seed: st.seed, cols: st.cols.map(c => c.slice()), k: st.k, score: st.score, top: st.top, dead: st.dead };
+    const o = { seed: st.seed, cols: st.cols.map(c => c.slice()), k: st.k, score: st.score, top: st.top, dead: st.dead };
+    if(st.script) o.script = st.script;
+    return o;
   }
-  const current = st => pieceAt(st.seed, st.k);
-  const upcoming = st => pieceAt(st.seed, st.k + 1);
+  const pieceOf = (st, k) => st.script ? (st.script[k] || 1) : pieceAt(st.seed, k);
+  const current = st => pieceOf(st, st.k);
+  const upcoming = st => pieceOf(st, st.k + 1);
 
   function canShootWith(st, x, e){
     const c = st.cols[x];
@@ -104,8 +156,10 @@ const SHT = (function(){
      ──────────────────────────────────────────────────────────────────────────
        dirty 佇列放「方塊 id」而不是座標 —— 每次合併都會讓欄內的方塊往上補,
        座標會過期。每一步輸出給畫面依序播:
-         { from:[[x,i]…](合併前位置,含目標), to:[x,i], e:合成後指數, gain,
+         { from:[[x,i]…](合併前位置,含目標), to:[x,i], e:合成後指數, gain, mult,
            moves:[[x, 舊 i, 新 i]…](往上補的方塊) }
+       ★ 連鎖倍率(2026-11-05):這一發的第 n 步得分 = 合出來的數值 × n。
+         亂射的連鎖率只有 13%、電腦有 21~23%,倍率把「判斷」的價值放大,而且畫面上看得到。
      ========================================================================== */
   function resolve(cols, lx){
     let nid = 0;
@@ -132,7 +186,8 @@ const SHT = (function(){
       group.forEach(([x, i]) => { if(i < ti) { tx = x; ti = i; } });
       const ne = e + group.length;
       const from = [[ax, ai]].concat(group);
-      const g = value(ne);
+      const mult = steps.length + 1;
+      const g = value(ne) * mult;
       gain += g;
       /* 先寫目標,再由下往上拆掉其餘的(同欄先拆大的 i,前面的索引才不會位移) */
       cols[tx][ti] = ne;
@@ -148,7 +203,7 @@ const SHT = (function(){
       xs.forEach(x => ids[x].forEach((id, i) => {
         if(before[id] !== i){ moves.push([x, before[id], i]); moved.push(id); }
       }));
-      steps.push({ from, to: [tx, ti], e: ne, gain: g, moves });
+      steps.push({ from, to: [tx, ti], e: ne, gain: g, mult, moves });
       dirty.unshift(newId);
       moved.forEach(id => { if(dirty.indexOf(id) < 0) dirty.push(id); });
     }
@@ -202,8 +257,8 @@ const SHT = (function(){
 
   return {
     COLS, ROWS, CAP0, CAP_MAX, RAMP,
-    value, capAt, rng, pieceAt,
-    newGame, clone, current, upcoming,
+    value, capAt, rng, pieceAt, presetCols,
+    newGame, scripted, clone, current, upcoming,
     canShoot, legalCols, resolve, shoot,
     encode, decode
   };

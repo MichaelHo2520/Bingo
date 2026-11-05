@@ -62,9 +62,11 @@ if (window.top === window.self && !window.__noshell && location.protocol !== "fi
         <div class="sht-howto">
           <b>怎麼玩</b>:點一欄,底下那顆方塊就<b>射上去</b>,貼在那欄最下面。
           碰到<b>一樣的數字就合起來</b>變兩倍(2 + 2 = 4);
-          <b>三顆一起碰到</b>就一口氣翻兩次(4 + 4 + 4 = 16)。合出來的方塊又碰到一樣的,會<b>繼續連鎖</b>。<br>
+          <b>三顆一起碰到</b>就一口氣翻兩次(4 + 4 + 4 = 16)。合出來的方塊又碰到一樣的,會<b>繼續連鎖</b>,
+          <b>連鎖越多段分數越高</b>(第 2 段 ×2、第 3 段 ×3)。<br>
           欄滿了就射不進去(除非最下面那顆剛好一樣)。<b>五欄都射不進去就結束了。</b>
-          右下角是<b>下一顆</b>,先想好再射。
+          右下角是<b>下一顆</b>,先想好再射。<br>
+          <b>手機按住不放</b>(電腦把滑鼠移過去)就看得到會落在哪、合成多少,<b>放開才射</b>。
         </div>
         <div class="sht-howto sht-howto-race">
           <b>連線 / 對電腦</b>:大家拿到的<b>方塊順序一模一樣</b>,各打各的,<b>時間到比分數</b>。
@@ -116,6 +118,7 @@ if (window.top === window.self && !window.__noshell && location.protocol !== "fi
         </div>
       </div>
       <button class="btn primary block-btn home-btn" id="shtStartSolo">開始</button>
+      <button class="sht-guide-link" id="shtGuideAgain" type="button">📖 跟著射三發,學怎麼玩</button>
       <div class="home-hint" id="shtSoloHint"></div>
     </div>
   </section>
@@ -234,6 +237,8 @@ if (window.top === window.self && !window.__noshell && location.protocol !== "fi
     <div class="sht-stage" id="shtStage">
       <!-- 對手的小盤(對電腦 / 連線)。⚠ 裡面每一格都由 board.js 的 setFoes() 自己建 -->
       <div class="sht-foes hidden" id="shtFoes"></div>
+      <!-- 第一次玩的引導泡泡(solo.js 的 TUT)。排在盤面上面,高度由 fit() 扣掉 —— 不可以改成蓋在盤面上 -->
+      <div class="sht-guide hidden" id="shtGuide" aria-live="polite"></div>
       <div class="sht-wrap" id="shtWrap">
         <div class="sht-board" id="shtBoard" aria-label="遊戲盤面"></div>
         <div class="sht-dock" id="shtDock">

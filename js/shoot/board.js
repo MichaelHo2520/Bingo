@@ -9,6 +9,9 @@
      • 動畫佇列:射出 → 每一步合併(被合掉的滑向目標、目標換數字跳一下)→ 往上補
        狀態在呼叫端**當下就已經更新**;畫面落後一兩拍沒關係,佇列太長就直接跳到最後盤面
      • fit():依舞台大小算一格多大(寫進 --sht-c / --sht-g)
+     • 瞄準預覽(2026-11-05):滑鼠移到欄上 / 手指按住左右滑 → 虛線框標出落點、會合到的方塊發光、
+       標出合完的結果與得分。**滑鼠點下去就射(老手不被拖慢);觸控是放開才射**(按住才看得到預覽)
+     • 引導(guide):單機第一次玩的三步教學,只亮一欄 + 手指,其他欄點了沒反應
 
    ── ★★★ 會直接做錯的事 ───────────────────────────────────────────────────
      ① **舞台(.sht-stage)只能被量、不能被撐**:fit() 量它,盤面的大小又寫回它裡面;
@@ -17,6 +20,8 @@
      ② **動畫結束一定要對一次帳**:播完把畫面上的方塊和最終盤面逐格比,對不上就整盤重畫。
         佇列被打斷(連點、離開、暫停回來)時畫面最容易跟狀態脫節,這是唯一的兜底。
      ③ 方塊的顏色寫在這裡、**不隨主題變**(辨識度靠顏色,同泡泡 / 方塊對戰)。
+     ④ **預覽只在動畫播完時畫**:播動畫的當下 els 還沒追上狀態,這時拿狀態去點亮 els 會亮錯格。
+        播完(pump 收尾)再補畫目前指著的那一欄。
    ========================================================================== */
 
 const SHTB = (function(){
@@ -38,6 +43,8 @@ const SHTB = (function(){
 
   let board = null, gun = null, next = null, stage = null, wrap = null, foesEl = null;
   let onShoot = null, locked = false;
+  let aimX = -1, pressId = null, hoverOn = false;   // 瞄準預覽:指著哪一欄 / 按住的手指 / 滑鼠在盤面上
+  let guideCol = -1, hand = null;                   // 引導:只准射這一欄
   let c = 56, g = 5;                   // 一格的邊長 / 間距(px)
   let els = [];                        // els[x][i] = 畫面上的方塊元素,跟 cols 同形
   let lanes = [];
@@ -86,6 +93,7 @@ const SHTB = (function(){
     void board.offsetWidth;
     board.querySelectorAll(".sht-still").forEach(el => el.classList.remove("sht-still"));
     paintSide(s);
+    reaim();
   }
   /* 發射台、下一顆、不能射的欄 */
   function paintSide(s){
@@ -101,6 +109,7 @@ const SHTB = (function(){
   /* ---------- 動畫 ---------- */
   function shot(res, s){
     st = s;
+    clearAim();                        // 紅線 ④:播完再補畫
     q.push({ res, cols: s.cols.map(col => col.slice()), s });
     if(q.length > QMAX){
       const last = q[q.length - 1];
@@ -119,7 +128,7 @@ const SHTB = (function(){
       q.shift();
       audit(job.cols);
     }
-    if(my === token){ busy = false; paintSide(st); }
+    if(my === token){ busy = false; paintSide(st); reaim(); }
   }
   async function play(job, my){
     const { res } = job;
@@ -157,7 +166,8 @@ const SHTB = (function(){
         paintTile(target, sp.e);
         target.classList.remove("sht-bump"); void target.offsetWidth; target.classList.add("sht-bump");
       }
-      floatGain(tx, ti, sp.gain);
+      floatGain(tx, ti, sp.gain, sp.mult);
+      if(sp.mult > 1) chainBanner(sp.mult);
       mergeSound(sp);
       const xs = others.map(p => p[0]).filter((x, n, a) => a.indexOf(x) === n);
       xs.forEach(x => els[x].forEach((o, i) => place(o, x, i)));
@@ -165,14 +175,23 @@ const SHTB = (function(){
       if(my !== token) return;
     }
   }
-  function floatGain(x, i, gain){
+  function floatGain(x, i, gain, mult){
     const f = document.createElement("div");
-    f.className = "sht-pop";
-    f.textContent = "+" + gain;
+    f.className = "sht-pop" + (mult > 1 ? " sht-pop-mult" : "");
+    f.textContent = "+" + gain + (mult > 1 ? " ×" + mult : "");
     f.style.left = (px(x) + c / 2) + "px";
     f.style.top = py(i) + "px";
     board.appendChild(f);
-    setTimeout(() => f.remove(), 700);
+    setTimeout(() => f.remove(), mult > 1 ? 850 : 700);
+  }
+  /* 連鎖第 2 段起,盤面中間打出「連鎖 ×n!」(同一發的下一段直接換掉上一個) */
+  function chainBanner(mult){
+    board.querySelectorAll(".sht-chain").forEach(el => el.remove());
+    const b = document.createElement("div");
+    b.className = "sht-chain";
+    b.textContent = "連鎖 ×" + mult + "!";
+    board.appendChild(b);
+    setTimeout(() => b.remove(), 950);
   }
   /* 合得越大音越高;三顆以上一起合多一聲 */
   function tone(f, o){ if(typeof Sound !== "undefined" && Sound.tone) Sound.tone(f, o); }
@@ -180,6 +199,7 @@ const SHTB = (function(){
     const base = 392 * Math.pow(2, Math.min(sp.e, 14) / 12);
     tone(base, { type: "triangle", dur: 0.09, vol: 0.16, slideTo: base * 1.25 });
     if(sp.from.length >= 3) tone(base * 1.5, { type: "sine", dur: 0.12, vol: 0.12, delay: 0.06 });
+    if(sp.mult > 1) tone(base * 2, { type: "sine", dur: 0.14, vol: 0.12, delay: 0.04, slideTo: base * 2.5 });
   }
   /* 紅線 ②:畫面上的方塊 vs 最終盤面 */
   function audit(cols){
@@ -197,14 +217,121 @@ const SHTB = (function(){
     const x = Math.floor((clientX - r.left - g / 2) / (c + g));
     return x >= 0 && x < COLS ? x : -1;
   }
+  function fire(x){
+    if(locked || !onShoot || x < 0) return;
+    if(guideCol >= 0 && x !== guideCol) return;
+    lanes[x].classList.remove("sht-lane-hit"); void lanes[x].offsetWidth; lanes[x].classList.add("sht-lane-hit");
+    onShoot(x);
+  }
+  /* 滑鼠:按下去就射(預覽靠滑過去)。觸控 / 筆:按下 = 開始瞄準,滑動換欄,放開才射 */
   function onDown(e){
     if(locked || !onShoot) return;
     if(e.button !== undefined && e.button > 0) return;
     const x = colAt(e.clientX);
     if(x < 0) return;
     e.preventDefault();
-    lanes[x].classList.remove("sht-lane-hit"); void lanes[x].offsetWidth; lanes[x].classList.add("sht-lane-hit");
-    onShoot(x);
+    if(e.pointerType === "mouse"){ fire(x); return; }
+    pressId = e.pointerId;
+    showAim(x);
+  }
+  function onMove(e){
+    if(pressId !== null ? e.pointerId !== pressId : e.pointerType !== "mouse") return;
+    if(e.pointerType === "mouse") hoverOn = true;
+    const x = colAt(e.clientX);
+    if(x !== aimX) showAim(x);
+  }
+  function onUp(e){
+    if(pressId === null || e.pointerId !== pressId) return;
+    pressId = null;
+    /* 手指拖出盤面(上下各超過一格)= 反悔,不射 */
+    const r = board.getBoundingClientRect(), d = $("shtDock").getBoundingClientRect();
+    const out = e.clientY < r.top - c || e.clientY > d.bottom + c;
+    const x = out ? -1 : colAt(e.clientX);
+    clearAim(); aimX = -1;
+    fire(x);
+  }
+  function onCancel(e){
+    if(pressId === null || e.pointerId !== pressId) return;
+    pressId = null; clearAim(); aimX = -1;
+  }
+  function onLeave(e){
+    if(e.pointerType !== "mouse") return;
+    /* 從盤面移到發射台(或反過來)也會觸發 leave:落點還在兩者之一裡面就不清 */
+    const to = e.relatedTarget;
+    if(to && (board.contains(to) || $("shtDock").contains(to))) return;
+    hoverOn = false; clearAim(); aimX = -1;
+  }
+
+  /* ---------- 瞄準預覽 ---------- */
+  function clearAim(){
+    if(!board) return;
+    board.querySelectorAll(".sht-ghost,.sht-plabel").forEach(el => el.remove());
+    board.querySelectorAll(".sht-glow").forEach(el => el.classList.remove("sht-glow"));
+    lanes.forEach(ln => ln.classList.remove("sht-lane-aim"));
+  }
+  /* 動畫播完 / 整盤重畫之後,補畫目前指著的那一欄(紅線 ④) */
+  function reaim(){ if(aimX >= 0 && (pressId !== null || hoverOn)) showAim(aimX); }
+  function showAim(x){
+    clearAim();
+    aimX = x;
+    if(x < 0 || locked || busy || !st || st.dead) return;
+    if(guideCol >= 0 && x !== guideCol) return;
+    if(!R.canShoot(st, x)){ aimLabel(x, ROWS - 1, "射不進去"); return; }
+    lanes[x].classList.add("sht-lane-aim");
+    const e = R.current(st);
+    const s = R.clone(st);
+    const res = R.shoot(s, x);
+    if(!res) return;
+    const li = Math.min(st.cols[x].length, ROWS - 1);
+    const gh = mkTile(e);
+    gh.classList.add("sht-ghost", "sht-still");
+    place(gh, x, li);
+    board.appendChild(gh);
+    if(!res.steps.length){ aimLabel(x, li, "不會合"); return; }
+    /* 第一步會合到的方塊發光(落點那格是虛線框本身,不算) */
+    res.steps[0].from.forEach(([fx, fi]) => {
+      if(fx === res.land[0] && fi === res.land[1]) return;
+      const t = els[fx] && els[fx][fi];
+      if(t) t.classList.add("sht-glow");
+    });
+    const last = res.steps[res.steps.length - 1];
+    aimLabel(x, li, "→ <em>" + label(last.e) + "</em>" +
+      (res.steps.length > 1 ? " · 連鎖 ×" + res.steps.length : "") + " · +" + res.gain);
+  }
+  function aimLabel(x, i, html){
+    const d = document.createElement("div");
+    d.className = "sht-plabel";
+    d.innerHTML = html;
+    board.appendChild(d);
+    /* 水平:對準那一欄,但不可以超出盤面左右;垂直:預設在落點底下,太靠下就改到上面 */
+    const bw = COLS * c + (COLS + 1) * g, w = d.offsetWidth;
+    d.style.left = Math.max(4, Math.min(bw - w - 4, px(x) + c / 2 - w / 2)) + "px";
+    const below = py(i) + c + 4;
+    d.style.top = (below + d.offsetHeight > py(ROWS) ? Math.max(2, py(i) - d.offsetHeight - 4) : below) + "px";
+  }
+
+  /* ---------- 引導:只亮一欄 + 手指 ---------- */
+  function guide(x){
+    guideCol = x;
+    lanes.forEach((ln, n) => {
+      ln.classList.toggle("sht-lane-target", x >= 0 && n === x);
+      ln.classList.toggle("sht-lane-dim", x >= 0 && n !== x);
+    });
+    if(x < 0){ if(hand){ hand.remove(); hand = null; } return; }
+    if(!hand){
+      hand = document.createElement("div");
+      hand.className = "sht-hand";
+      hand.textContent = "👆";
+      hand.setAttribute("aria-hidden", "true");
+      board.appendChild(hand);
+    }
+    placeHand();
+  }
+  function placeHand(){
+    if(!hand || guideCol < 0) return;
+    hand.style.left = (px(guideCol) + c / 2) + "px";
+    hand.style.top = (py(ROWS - 1) + c * 0.1) + "px";
+    hand.style.fontSize = Math.round(c * 0.6) + "px";
   }
 
   /* ---------- 尺寸(紅線 ①)---------- */
@@ -213,7 +340,10 @@ const SHTB = (function(){
     const hasFoes = foesEl && !foesEl.classList.contains("hidden") && foesEl.children.length;
     const W = stage.clientWidth, H = stage.clientHeight;
     const stripH = hasFoes ? Math.min(118, Math.round(H * 0.22)) : 0;
-    const avH = H - stripH - 8;
+    /* 引導泡泡也在舞台裡、排在盤面上面:它多高,盤面就讓多少(不可以蓋住上面兩排方塊) */
+    const gd = $("shtGuide");
+    const guideH = gd && !gd.classList.contains("hidden") ? gd.offsetHeight + 8 : 0;
+    const avH = H - stripH - guideH - 8;
     /* 盤面 = 8 列 + 發射台 1.5 格;寬 = 5 格。間距 = 一格的 9% */
     const byW = (W - 8) / (COLS + (COLS + 1) * 0.09);
     const byH = avH / (ROWS + 1.5 + (ROWS + 1) * 0.09);
@@ -227,6 +357,7 @@ const SHTB = (function(){
     board.style.width = (COLS * c + (COLS + 1) * g) + "px";
     board.style.height = (ROWS * c + (ROWS + 1) * g) + "px";
     lanes.forEach((ln, x) => { ln.style.left = px(x) + "px"; ln.style.width = c + "px"; });
+    placeHand();
     render(st);
   }
 
@@ -280,17 +411,26 @@ const SHTB = (function(){
       board.appendChild(ln);
       lanes.push(ln);
     }
-    board.addEventListener("pointerdown", onDown);
-    $("shtDock").addEventListener("pointerdown", onDown);
+    [board, $("shtDock")].forEach(el => {
+      el.addEventListener("pointerdown", onDown);
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerup", onUp);
+      el.addEventListener("pointercancel", onCancel);
+      el.addEventListener("pointerleave", onLeave);
+    });
     stage.style.setProperty("--sht-t", T.fly + "ms");
     if(window.ResizeObserver) new ResizeObserver(() => fit()).observe(stage);
     addEventListener("resize", fit);
   }
 
   return {
-    init, fit, render, shot, setFoes,
-    setLocked(b){ locked = !!b; board.classList.toggle("sht-locked", locked); },
-    reset(){ token++; q.length = 0; busy = false; setFoes([]); render(null); },
+    init, fit, render, shot, setFoes, guide,
+    setLocked(b){
+      locked = !!b; board.classList.toggle("sht-locked", locked);
+      if(locked){ pressId = null; clearAim(); } else reaim();
+    },
+    reset(){ token++; q.length = 0; busy = false; pressId = null; aimX = -1; guide(-1); setFoes([]); render(null); },
+    busy: () => busy,
     pal, label
   };
 })();
