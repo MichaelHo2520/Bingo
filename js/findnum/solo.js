@@ -27,7 +27,7 @@ const Solo = (function(){
 
   const vs = () => cfg.mode === "vs";
   const seatColor = s => "var(--sp" + s + ")";
-  const numColor = i => "hsl(" + Math.round((330 + (i - 1) / b.n * HUES) % 360) + " 85% 66%)";
+  const numColor = (i, n) => "hsl(" + Math.round((330 + (i - 1) / n * HUES) % 360) + " 85% 66%)";   // 連線競速也用
   function fmt(ms){
     const t = Math.max(0, Math.floor(ms / 100)), m = Math.floor(t / 600), s = Math.floor(t / 10) % 60;
     return m + ":" + (s < 10 ? "0" : "") + s + "." + (t % 10);
@@ -113,7 +113,7 @@ const Solo = (function(){
     seats[seat].got++;
     if(!vs() && (!slow || took > slow.ms)) slow = { k, ms: took };
     FNMB.clearHint();
-    FNMB.paint(i, vs() ? seatColor(seat) : numColor(k), true);
+    FNMB.paint(i, vs() ? seatColor(seat) : numColor(k, b.n), true);
     /* ⚠ 不要在格子上飄「+1」或搶到的人名:會蓋住旁邊的號碼,而大家正在找下一個。
        誰搶到的看格子顏色 + 上面名單那顆跳一下 */
     try{
@@ -230,7 +230,7 @@ const Solo = (function(){
   document.addEventListener("visibilitychange", () => { if(document.hidden && running && !paused && !over) togglePause(); });
 
   return {
-    start, pick, quit, togglePause, loadOwn, saveOwn, fmt,
+    start, pick, quit, togglePause, loadOwn, saveOwn, fmt, numColor,
     running: () => running,
     cfg: () => cfg,
     best: () => best,

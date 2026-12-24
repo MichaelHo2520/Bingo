@@ -13,14 +13,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 <link rel="apple-touch-icon" href="img/icon.svg">
-<title>搶數字 ｜ 單機練習 + 對電腦</title>
+<title>搶數字 ｜ 連線對戰 + 單機</title>
 <!-- 搶數字 · v2.20.0 -->
 <meta name="version" content="2.20.0">
-<!-- 外殼:沒被 app.html 包住就自己跳進去(理由見 app.html;__noshell 是 e2e 測試頁的逃生口)
-     ⚠⚠ 還沒註冊(app.html 的 PAGES 沒有 findnum)→ **先不跳外殼**,直接開這一頁就能玩;
-        註冊時把 false && 拿掉,跟別頁一樣 -->
+<!-- 外殼:沒被 app.html 包住就自己跳進去(理由見 app.html;__noshell 是 e2e 測試頁的逃生口) -->
 <script>
-if (false && window.top === window.self && !window.__noshell && location.protocol !== "file:")
+if (window.top === window.self && !window.__noshell && location.protocol !== "file:")
   location.replace("app.html#findnum");
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,12 +64,12 @@ if (false && window.top === window.self && !window.__noshell && location.protoco
           <b>點錯停手 2 秒</b>,不扣分。太久沒人找到,那附近的格子會<b>閃一下</b>提示。
         </div>
         <div class="fnm-howto">
-          <b>對電腦</b>:大家看<b>同一盤</b>、找<b>同一個號碼</b>,先點到的人把那格染成自己的顏色,
-          <b>格子最多的人贏</b>。晚一步點到別人剛搶走的格子<b>不會罰</b>。
+          <b>搶</b>:大家看<b>同一盤</b>、找<b>同一個號碼</b>,先點到的人把那格染成自己的顏色,
+          <b>格子最多的人贏</b>。晚一步點到別人剛搶走的格子<b>不會罰</b>。<br>
+          <b>競速</b>:每個人<b>同一張題目</b>各點各的,<b>先全部找完的人贏</b>。
         </div>
       </div>
-      <!-- ⚠ 連線接上之前這顆鈕先藏起來:adapter 還是空殼 -->
-      <button class="btn primary block-btn home-btn hidden" id="fnmGoOnline">🌐 連線對戰</button>
+      <button class="btn primary block-btn home-btn" id="fnmGoOnline">🌐 連線對戰</button>
       <button class="btn primary block-btn home-btn" id="fnmGoSolo">🎮 單機</button>
     </div>
 
@@ -188,6 +186,22 @@ if (false && window.top === window.self && !window.__noshell && location.protoco
   <div class="scroll-area hidden" id="scrollArea">
     <section class="panel hidden" id="fnmSetup">
       <div class="subtitle">對戰設定</div>
+      <div class="field">
+        <span class="field-label" id="fnmModeLblMp">玩法</span>
+        <div class="seg" id="fnmModeSegMp" aria-label="玩法">
+          <button type="button" data-gmode="grab" class="on">搶同一盤</button>
+          <button type="button" data-gmode="race">競速</button>
+        </div>
+        <div class="fnm-fnote" id="fnmRuleHint"></div>
+      </div>
+      <div class="field">
+        <span class="field-label" id="fnmSizeLblMp">幾格</span>
+        <div class="seg" id="fnmSizeSegMp" aria-label="幾格">
+          <button type="button" data-cells="25">25 輕鬆</button>
+          <button type="button" data-cells="36" class="on">36 普通</button>
+          <button type="button" data-cells="50">50 困難</button>
+        </div>
+      </div>
       <div class="field" id="scoreRow">
         <span class="field-label" id="scoreLabel">連線計分</span>
         <div class="seg" id="scoreSeg">
@@ -397,7 +411,7 @@ if (false && window.top === window.self && !window.__noshell && location.protoco
 
 <script>
 /* ============================================================
-   與其他遊戲同一個 Firebase 專案,資料放在獨立的頂層節點 fnm_rooms / fnm_index(接連線時才用到)。
+   與其他遊戲同一個 Firebase 專案,資料放在獨立的頂層節點 fnm_rooms / fnm_index。
    整份規則在 notes/firebase-rules.json(node tools/fb-rules.js push 發布)。
    ============================================================ */
 const FIREBASE_CONFIG = {

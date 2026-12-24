@@ -60,7 +60,7 @@ function bindSeg(id, attr, key, num){
 }
 
 /* ---------- 盤面 ---------- */
-FNMB.init({ onPick(i){ if(Solo.running()) Solo.pick(i); } });
+FNMB.init({ onPick(i){ if(Solo.running()) Solo.pick(i); else if(MP.isOnline()) MP.pick(i); } });
 addEventListener("keydown", e => {
   if(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   if((e.key === "p" || e.key === "P") && document.body.classList.contains("solo-on")) Solo.togglePause();
@@ -98,6 +98,8 @@ $("leaveVeil").addEventListener("click", e => { if(e.target === $("leaveVeil")) 
 $("kickConfirm").addEventListener("click", () => MP.confirmKick());
 $("kickCancel").addEventListener("click", () => MP.cancelKick());
 $("kickVeil").addEventListener("click", e => { if(e.target === $("kickVeil")) MP.cancelKick(); });
+$("fnmModeSegMp").addEventListener("click", e => { const b = e.target.closest("button"); if(b) MP.setGmode(b.dataset.gmode); });
+$("fnmSizeSegMp").addEventListener("click", e => { const b = e.target.closest("button"); if(b) MP.setCells(+b.dataset.cells); });
 $("scoreSeg").addEventListener("click", e => { const b = e.target.closest("button"); if(b) MP.setScoreMode(b.dataset.score); });
 $("wgMinus").addEventListener("click", () => MP.setWinGoal(MP.winGoal() - 1));
 $("wgPlus").addEventListener("click", () => MP.setWinGoal(MP.winGoal() + 1));

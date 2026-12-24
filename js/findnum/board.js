@@ -67,6 +67,8 @@ const FNMB = (function(){
       replay(g, "fnm-hit");
     }
   }
+  /* 連線搶:已經點到、還在等伺服器確認(先描邊,確認後才染色) */
+  function pend(i, on){ const g = cells[i]; if(g){ if(on) svg.appendChild(g); g.classList.toggle("fnm-pend", !!on); } }
   function wrong(i){ const g = cells[i]; if(g){ svg.appendChild(g); replay(g, "fnm-wrong"); } }
   function replay(g, cls){
     g.classList.remove(cls);
@@ -129,5 +131,5 @@ const FNMB = (function(){
   }
   function reset(){ render(null); cover(false); freeze(false); count(""); }
 
-  return { init, render, setTarget, paint, wrong, hint, clearHint, cover, freeze, count, pop, fit, reset };
+  return { init, render, setTarget, paint, pend, wrong, hint, clearHint, cover, freeze, count, pop, fit, reset };
 })();

@@ -166,7 +166,10 @@ const HomeLive = (function(){
          所以這裡的 key 是 **sht**(必須等於 index 去掉 "_index",否則 game_stats 永遠對不上);
          index.html 那張卡的 data-gk 也是 "sht"。
        ⚠ icon 用 🔢(U+1F522,Unicode 6)—— 舊裝置也有字形,而且與另外十七個都不撞。 */
-    { key:"sht", index:"sht_index", rooms:"sht_rooms", name:"2048", icon:"🔢", badge:"hlBadgeShoot", max:6, href:"shoot.html" }
+    { key:"sht", index:"sht_index", rooms:"sht_rooms", name:"2048", icon:"🔢", badge:"hlBadgeShoot", max:6, href:"shoot.html" },
+    /* ★ 第十九個遊戲:搶數字。max 必須與 js/findnum/adapter.js 的 maxPlayers 一致(**6**)。
+       ⚠ 頁面 / 目錄叫 findnum,節點 / 圖檔 / CSS 前綴是 fnm → key 是 **fnm**(同 2048 的 sht)。 */
+    { key:"fnm", index:"fnm_index", rooms:"fnm_rooms", name:"搶數字", icon:"🎯", badge:"hlBadgeFindnum", max:6, href:"findnum.html" }
   ];
 
   /* ==========================================================================
@@ -203,13 +206,13 @@ const HomeLive = (function(){
        而它每一列的註解是按上線先後寫的沿革。兩件事分開:登記用 GAMES、同分用這一張。
      ⚠ 漏列的遊戲一律排在最後(不會消失),守門在 tools/test-registry.js(每個遊戲都要列)。 */
   const DEFAULT_ORDER=["dw","dc","mj16","blocks","uno","fc","chengyu","mahjong","tq",
-                       "sudoku","big2","sevens","bingo","gomoku","bj","bubble","lift","sht"];
+                       "sudoku","big2","sevens","bingo","gomoku","bj","bubble","lift","sht","fnm"];
   /* ★★ 新遊戲置頂(使用者:「新遊戲放第一個可以,但也不可以一直放,有辦法類似幾天後就自動照順序嗎」)
      —— 期限之前排第一個、徽章寫「NEW」;期限一過**自動**回到照場次排(不必任何人動手)。
      ⚠ 置頂只在**套用**的時候疊上去(applyRank),排名本身與 localStorage 的快取都不含它 ——
        所以過期那天,舊快取照樣套得上,只是 NEW 那一張自己回到它該在的位置。
      ⚠ 時間一律帶 +08:00(台灣時間的那一天結束),不寫時區的話各台手機會差好幾個小時。 */
-  const NEW_UNTIL={ lift:"2026-10-04T23:59:59+08:00", sht:"2026-11-11T23:59:59+08:00" };
+  const NEW_UNTIL={ lift:"2026-10-04T23:59:59+08:00", sht:"2026-11-11T23:59:59+08:00", fnm:"2027-01-07T23:59:59+08:00" };
   let nowFn=()=>Date.now();                       // ★ 測試用出口:setNow() 換掉它(量得到過期前 / 過期後)
   function isNew(key){ const t=NEW_UNTIL[key]; return !!t && nowFn()<Date.parse(t); }
   function defIdx(key){ const i=DEFAULT_ORDER.indexOf(key); return i<0 ? 999 : i; }

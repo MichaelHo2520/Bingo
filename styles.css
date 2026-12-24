@@ -1,5 +1,5 @@
 /*! styles.css —— 這是**產生檔**,改這裡會被下一次 build 蓋掉。
-    真相在 styles.src.css(sha256 b2750cf032e955c8ef205aa7881823abe0e6bc879693cfad3c2ec2f143e3a412)
+    真相在 styles.src.css(sha256 045bde3c4b37ff627c53fbf1bf31587ddb3b98dc47e47a06df634a719c2fa17b)
     改樣式:改 styles.src.css → node tools/build-css.js
     為什麼要剝註解、為什麼產生檔沿用這個檔名:notes/13-CSS與版面.md */
   :root{color-scheme:only light}
@@ -60,7 +60,7 @@
     overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
   .topbar,#mpBar,#soloHead,#roomTabs,.primary-bar{flex:none}
   #home,#gmkHome,#sdkHome,#mjHome,#m16Home,#svHome,#b2Home,#bjHome,#unHome,#dcHome,#cyHome,
-  #fcHome,#tqHome,#blkHome,#bubHome,#lfHome,#shtHome,
+  #fcHome,#tqHome,#blkHome,#bubHome,#lfHome,#shtHome,#fnmHome,
   #mpConnect{flex:0 1 auto;min-height:0;
     overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   body.room-tab-fill .scroll-area{flex:1 1 0}
@@ -7113,6 +7113,14 @@ body.solo-on .sht-react-row{display:none}
 .fnm-seat i,.fnm-rank i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--fnm-c)}
 .fnm-seat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fnm-seat b{font-family:'Fredoka','Nunito',sans-serif;font-size:15.5px}
+.fnm-chip-dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--fnm-c)}
+.fnm-chip-n{flex:none;font-family:'Fredoka',sans-serif;font-weight:700;font-size:14px;color:var(--text)}
+.fnm-live .mp-players{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:5px;overflow:visible;padding:2px;-webkit-mask-image:none;mask-image:none}
+.fnm-live .mp-chip{min-width:0;padding:4px 9px;gap:5px}
+.fnm-live .mp-chip .gmk-nm{flex:1 1 0;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fnm-live .you-badge,.fnm-live .score-badge{display:none}
+body.is-big .fnm-live .mp-players{grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:4px;-webkit-mask-image:none;mask-image:none}
+body.is-big .fnm-live .mp-chip{padding:2px 6px;gap:4px}
 .fnm-seat-hot{animation:fnm-seat .35s ease-out}
 @keyframes fnm-seat{40%{box-shadow:inset 0 0 0 2px var(--fnm-c);transform:scale(1.1)}}
 .fnm-stage{flex:1 1 auto;min-height:0;width:100%;position:relative;overflow:hidden;
@@ -7125,6 +7133,7 @@ body.solo-on .sht-react-row{display:none}
 .fnm-cell{transform-box:fill-box;transform-origin:center}
 .fnm-got polygon{fill:var(--fnm-c)}
 .fnm-got text{fill:#1b1530;opacity:.38}
+.fnm-pend polygon{fill:#fff3c4;stroke:#1d2a6b;stroke-width:26}
 .fnm-hit{animation:fnm-hit .26s ease-out}
 @keyframes fnm-hit{45%{transform:scale(1.22)}}
 .fnm-wrong{animation:fnm-shake .36s linear}
@@ -7177,6 +7186,7 @@ body.solo-on .fnm-react-row{display:none}
   .fnm-next b{font-size:26px}
 }
 @media (orientation:landscape) and (max-height:480px){
+  .fnm-live .mp-players{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
   .fnm-play{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 14px}
   .fnm-hud{height:auto;grid-template-columns:1fr 1fr;gap:8px 6px;align-self:start}
   .fnm-next{grid-row:1;grid-column:1 / -1;height:62px}
