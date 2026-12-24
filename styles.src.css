@@ -13527,19 +13527,19 @@ body.is-big .topbar{display:none}
    (晶片只有 22px 高),4px 看起來就是黏著框(台灣麻將 v1.178.1 的上手回報)。 */
 /* ⚠⚠ 需要列前綴的第 1 / 4 組:`.XX-room`(連線列與單機列**共用同一個 class**,
    所以一次到位)。加新遊戲要補這裡 —— 守門 tools/test-registry.js。 */
-body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room,.sht-room){
+body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room,.sht-room,.fnm-room){
   display:flex;align-items:center;gap:8px;padding-top:6px;padding-bottom:6px}
 /* ② order:晶片列(foot)在 DOM 裡是最後一個,拉到最左邊;鈕那一列(.row)推到最右。
    ⚠⚠ 需要列前綴的第 2 / 4 組(同一份清單,但這裡要限定**直接子代**的 .row ——
      不限定的話 `body.is-big .row` 會打到那一列以外的每一條 row)。 */
-body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room,.sht-room) > .row{
+body.is-big :is(.un-room,.b2-room,.bj-room,.dc-room,.gmk-room,.sdk-room,.mj-room,.sv-room,.fc-room,.tq-room,.cy-room,.blk-room,.bub-room,.lf-room,.sht-room,.fnm-room) > .row{
   flex:none;order:3;margin-top:0}
 /* .mp-subrow 是共用 class 而且每頁只有一處(就在房間框裡)→ 不必列前綴。
    ⚠ 原本寫成 `.XX-room > .mp-subrow`,拿掉直接子代限制是安全的(整頁就這麼一個)。 */
 body.is-big .mp-subrow{order:2;flex:none;margin-top:0;font-size:10px;max-width:6em;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ⚠⚠ 需要列前綴的第 3 / 4 組:`.XX-room-foot`。加新遊戲要補這裡。 */
-body.is-big :is(.un-room-foot,.b2-room-foot,.bj-room-foot,.dc-room-foot,.gmk-room-foot,.sdk-room-foot,.mj-room-foot,.sv-room-foot,.fc-room-foot,.tq-room-foot,.cy-room-foot,.blk-room-foot,.bub-room-foot,.lf-room-foot,.sht-room-foot){
+body.is-big :is(.un-room-foot,.b2-room-foot,.bj-room-foot,.dc-room-foot,.gmk-room-foot,.sdk-room-foot,.mj-room-foot,.sv-room-foot,.fc-room-foot,.tq-room-foot,.cy-room-foot,.blk-room-foot,.bub-room-foot,.lf-room-foot,.sht-room-foot,.fnm-room-foot){
   order:1;flex:1 1 0;min-width:0;margin-top:0}
 /* ③ 返回鍵 / 房名 / 局數三個一起收 —— 收掉它們讓出來的寬度就是給晶片的。
    ⚠ 「回不去」不是問題:大牌桌本來就是「先按『小』再做別的」,手機實體返回鍵也不受影響。
@@ -13549,7 +13549,7 @@ body.is-big :is(.un-room-foot,.b2-room-foot,.bj-room-foot,.dc-room-foot,.gmk-roo
 body.is-big .mp-leave-btn{display:none}
 body.is-big .mp-goal{display:none}
 /* ⚠⚠ 需要列前綴的第 4 / 4 組:`.XX-room-title`。加新遊戲要補這裡。 */
-body.is-big :is(.un-room-title,.b2-room-title,.bj-room-title,.dc-room-title,.gmk-room-title,.sdk-room-title,.mj-room-title,.sv-room-title,.fc-room-title,.tq-room-title,.cy-room-title,.blk-room-title,.bub-room-title,.lf-room-title,.sht-room-title){
+body.is-big :is(.un-room-title,.b2-room-title,.bj-room-title,.dc-room-title,.gmk-room-title,.sdk-room-title,.mj-room-title,.sv-room-title,.fc-room-title,.tq-room-title,.cy-room-title,.blk-room-title,.bub-room-title,.lf-room-title,.sht-room-title,.fnm-room-title){
   display:none}
 /* ④ ⛶ / ⚙️ 跟著頂列一起消失(兩條是同一件事的兩半,見檔頭)。
    ★ `.tools-docked` 只會被 dockTools() 掛到那一條列上 → 不必列前綴。 */
@@ -15074,4 +15074,175 @@ body.solo-on .sht-react-row{display:none}
   .sht-art{transform:scale(.76);transform-origin:center top;margin:6px auto 0}
   .sht-play{gap:4px;margin-top:4px}
   .sht-room{padding:6px 10px}
+}
+
+/* ==========================================================================
+   搶數字 .fnm-*(js/findnum/)
+   ──────────────────────────────────────────────────────────────────────────
+   ★ 版面骨架照 2048 .sht-*:進場兩層、單機列、固定高度的 HUD、可壓縮的舞台。
+     盤面是一張 SVG(js/findnum/board.js),圓盤多大由 fit() 寫在 .fnm-disc 的行內 style。
+   ⚠⚠ .fnm-stage 一律 overflow:hidden —— 它正是 fit() 量的容器(長出捲軸就會自己震盪)。
+   ⚠ 盤面的底色與號碼色**不隨主題變**(白底深字最好找);主題只換周邊的玻璃與文字。
+   ⚠ 圓盤以外的動畫一律短:這款在找東西,畫面上一直有東西在動就是干擾。
+   ========================================================================== */
+:root{
+  --fnm-tw:560px;
+  --fnm-glass:rgba(10,12,26,.34);
+  --fnm-line:rgba(255,255,255,.12);
+}
+:root[data-theme="bubblegum"]{ --fnm-glass:rgba(48,14,38,.14); --fnm-line:rgba(120,50,100,.22); }
+:root[data-theme="arcade"]{ --fnm-glass:rgba(0,0,0,.46); --fnm-line:rgba(255,230,0,.22); }
+
+.fnm-bigbtn{font-family:'Fredoka','Nunito',sans-serif;font-weight:700;font-size:15px}
+.fnm-bigbtn.on{background:var(--accent);color:#fff}
+.fnm-brand{font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(21px,6.4vw,30px);
+           line-height:1.15;letter-spacing:.5px;
+           background:linear-gradient(135deg,var(--accent),var(--accent-2));
+           -webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- 進場 ---------- */
+.fnm-home{display:flex;flex-direction:column}
+.fnm-pick{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+/* 進場插圖。⚠ 首頁那張一律掛 .fnm-cart,不可掛 .fnm-art(.claude/rules/icons.md) */
+.fnm-art{width:96px;height:96px;display:block;margin:14px auto 8px}
+.fnm-cart{}
+.fnm-tag{text-align:center;font-family:'Fredoka','Nunito',sans-serif;font-weight:600;font-size:14.5px;color:var(--text)}
+/* ★ 進場頁唯一會縮、會捲的一塊(別把開局鈕推出畫面) */
+.fnm-intro{margin-top:14px;flex:0 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain;
+           -webkit-mask-image:linear-gradient(#000 calc(100% - 14px),rgba(0,0,0,.35));
+           mask-image:linear-gradient(#000 calc(100% - 14px),rgba(0,0,0,.35))}
+.fnm-howto{padding:14px 14px 12px;border-radius:14px;background:rgba(255,255,255,.05);
+           border:1px solid var(--panel-line);text-align:left;font-size:13px;line-height:1.62;color:var(--text)}
+.fnm-howto + .fnm-howto{margin-top:8px}
+.fnm-fnote{margin-top:6px;font-size:12px;line-height:1.5;color:var(--text);opacity:.82;text-align:left}
+.fnm-fnote b{opacity:1;font-weight:800;color:var(--accent)}
+.fnm-page #setVeil .set-card{background-color:var(--bg1);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,0) 48%),
+    linear-gradient(0deg,var(--panel),var(--panel)),linear-gradient(180deg,var(--bg1),var(--bg2))}
+.fnm-page #setVeil:has(#swBgm[aria-checked="false"]) #bgmTrackRow,
+.fnm-page #setVeil:has(#swBgm[aria-checked="false"]) #bgmVolRow{display:none}
+.fnm-voice-group > summary{cursor:pointer;list-style:none;padding-bottom:11px}
+.fnm-voice-group > summary::-webkit-details-marker{display:none}
+.fnm-voice-group > summary span{font-family:'Nunito',sans-serif;font-size:11px;
+  letter-spacing:0;color:var(--muted);font-weight:700;margin-left:6px}
+
+/* ---------- 房間框 / 單機列 ---------- */
+.fnm-room{padding:9px 12px}
+.fnm-room .row{margin-top:0}
+.fnm-room-top{display:flex;align-items:center;flex-wrap:nowrap;gap:8px}
+.fnm-room .fnm-room-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fnm-room .fnm-room-title b{font-size:15px;color:var(--text)}
+.fnm-room .icon-btn{width:34px;height:34px;border-radius:11px;font-size:16px}
+.fnm-room .mp-act-btn{width:34px;height:34px;font-size:18px}
+.fnm-room .mp-subrow{margin-top:5px}
+.fnm-room-foot{display:flex;align-items:center;gap:8px;margin-top:6px}
+.fnm-room-foot .mp-players{flex:1;min-width:0;margin-top:0}
+.fnm-room .mp-goal{color:var(--text);font-size:12px;font-weight:700;white-space:nowrap}
+
+/* ---------- 對局 ----------
+   ⚠ touch-action:none:連續快點不能被瀏覽器拿去放大 / 捲動 */
+.fnm-play{flex:1 1 auto;min-height:0;width:100%;max-width:var(--fnm-tw);margin:6px auto 0;
+          display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;
+          touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+/* ⚠⚠ 只有舞台可以壓縮,HUD 與名單一律 flex:none、高度固定 */
+.fnm-hud{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;width:100%;height:62px}
+.fnm-stat{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1;white-space:nowrap}
+.fnm-stat span{font-size:11px;font-weight:700;color:var(--text);opacity:.7}
+.fnm-stat b{font-family:'Fredoka','Nunito',sans-serif;font-size:19px;color:var(--text);font-variant-numeric:tabular-nums}
+.fnm-next{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:124px;height:60px;
+          border-radius:16px;background:#fff;color:#1b1530;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.fnm-next span{font-size:11px;font-weight:800;opacity:.65}
+.fnm-next b{font-family:'Fredoka','Nunito',sans-serif;font-size:36px;font-weight:700;line-height:1.02}
+.fnm-next-off{background:#ffd9d9;color:#b3202f}
+.fnm-next-off span{opacity:1}
+.fnm-seats{flex:none;display:flex;justify-content:center;gap:6px;width:100%;height:30px}
+.fnm-seats.hidden{display:none}
+.fnm-seat{display:flex;align-items:center;gap:4px;min-width:0;padding:0 9px 0 7px;border-radius:999px;
+          background:var(--fnm-glass);box-shadow:inset 0 0 0 1px var(--fnm-line);color:var(--text);font-size:12px;font-weight:700}
+.fnm-seat i,.fnm-rank i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--fnm-c)}
+.fnm-seat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fnm-seat b{font-family:'Fredoka','Nunito',sans-serif;font-size:15.5px}
+.fnm-seat-hot{animation:fnm-seat .35s ease-out}
+@keyframes fnm-seat{40%{box-shadow:inset 0 0 0 2px var(--fnm-c);transform:scale(1.1)}}
+
+.fnm-stage{flex:1 1 auto;min-height:0;width:100%;position:relative;overflow:hidden;
+           display:flex;align-items:center;justify-content:center}
+.fnm-disc{position:relative;flex:none;cursor:pointer;touch-action:none}
+.fnm-svg{display:block;width:100%;height:100%;overflow:visible}
+.fnm-rim{fill:#c9c6d8}
+.fnm-cell polygon{fill:#fff;stroke:#a9a4c0;stroke-width:9;stroke-linejoin:round;transition:fill .15s linear}
+.fnm-cell text{font-family:'Fredoka','Nunito',sans-serif;font-weight:600;fill:#1d2a6b;text-anchor:middle;pointer-events:none}
+.fnm-cell{transform-box:fill-box;transform-origin:center}
+/* 被找走的:染色、號碼退後(眼睛可以直接略過它) */
+.fnm-got polygon{fill:var(--fnm-c)}
+.fnm-got text{fill:#1b1530;opacity:.38}
+.fnm-hit{animation:fnm-hit .26s ease-out}
+@keyframes fnm-hit{45%{transform:scale(1.22)}}
+.fnm-wrong{animation:fnm-shake .36s linear}
+.fnm-wrong polygon{animation:fnm-red .7s ease-out}
+@keyframes fnm-shake{20%{transform:translateX(-34px)}40%{transform:translateX(30px)}60%{transform:translateX(-20px)}80%{transform:translateX(12px)}}
+@keyframes fnm-red{0%,60%{fill:#ff6b74}100%{fill:#fff}}
+.fnm-hint polygon{animation:fnm-hint .65s ease-in-out 4}
+@keyframes fnm-hint{50%{fill:#ffe27a}}
+/* 停手:整盤退淡(還看得到、可以繼續找,只是點不了) */
+.fnm-frozen{cursor:not-allowed}
+.fnm-frozen .fnm-svg{opacity:.55;transition:opacity .1s linear}
+/* 倒數與暫停:號碼一定要蓋住 */
+.fnm-cover .fnm-cell text{visibility:hidden}
+.fnm-count{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+           font-family:'Fredoka','Nunito',sans-serif;font-weight:700;font-size:120px;line-height:1;color:#1d2a6b}
+.fnm-count.hidden{display:none}
+.fnm-count-in{animation:fnm-count .3s ease-out}
+@keyframes fnm-count{from{opacity:0;transform:scale(1.5)}}
+.fnm-pops{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none}
+.fnm-pop{position:absolute;translate:-50% -50%;padding:3px 9px;border-radius:999px;background:#1b1530;color:#fff;
+         font-size:12.5px;font-weight:800;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.45);animation:fnm-pop .9s ease-out forwards}
+@keyframes fnm-pop{0%{opacity:0;transform:translateY(-6px)}15%{opacity:1;transform:translateY(-26px)}70%{opacity:1}100%{opacity:0;transform:translateY(-44px)}}
+.fnm-paused{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;
+            z-index:5;cursor:pointer;background:rgba(0,0,0,.45);
+            font-family:'Fredoka','Nunito',sans-serif;font-weight:700;font-size:22px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.65)}
+.fnm-paused.hidden{display:none}
+@media (prefers-reduced-motion:reduce){
+  .fnm-hit,.fnm-wrong,.fnm-seat-hot,.fnm-count-in{animation:none}
+}
+
+/* ---------- 結果卡 ---------- */
+/* ⚠ 練習的結果卡內容短,不給寬度會縮到「再來一局」斷成兩行 */
+.fnm-win{width:min(330px,92vw)}
+.fnm-result{display:flex;flex-direction:column;gap:5px;margin:10px 0 14px}
+.fnm-rank{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text);
+          padding:6px 11px;border-radius:10px;background:rgba(255,255,255,.07)}
+.fnm-rank.me{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.fnm-rank-n{min-width:22px}
+.fnm-rank-name{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fnm-rank b{font-family:'Fredoka','Nunito',sans-serif;font-size:15px}
+.fnm-react-row{display:flex;justify-content:center;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
+body.solo-on .fnm-react-row{display:none}
+
+/* ---------- 寬螢幕 / 橫置 ---------- */
+@media (min-width:700px),(orientation:landscape){
+  :root{ --fnm-tw:min(96vw, 760px); }
+}
+/* ---------- 矮視窗:周邊壓扁,高度留給盤面 ---------- */
+@media (max-height:620px){
+  .fnm-home{overflow-y:auto;overscroll-behavior:contain}
+  .fnm-home > .fnm-pick{flex:none}
+  .fnm-intro{min-height:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  .fnm-art{transform:scale(.76);transform-origin:center top;margin:6px auto 0}
+  .fnm-play{gap:4px;margin-top:4px}
+  .fnm-room{padding:6px 10px}
+  .fnm-hud{height:46px}
+  .fnm-next{height:44px}
+  .fnm-next b{font-size:26px}
+}
+/* ---------- 手機橫放:左邊資訊、右邊盤面 ----------
+   上下疊的話圓盤只剩 150px,一格 18px,完全沒辦法點 */
+@media (orientation:landscape) and (max-height:480px){
+  .fnm-play{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 14px}
+  .fnm-hud{height:auto;grid-template-columns:1fr 1fr;gap:8px 6px;align-self:start}
+  .fnm-next{grid-row:1;grid-column:1 / -1;height:62px}
+  .fnm-next b{font-size:36px}
+  .fnm-seats{grid-column:1;height:auto;flex-wrap:wrap;align-content:flex-start;justify-content:flex-start}
+  .fnm-seat{height:26px}
+  .fnm-stage{grid-column:2;grid-row:1 / -1;height:100%}
 }
