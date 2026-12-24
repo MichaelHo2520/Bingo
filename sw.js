@@ -342,7 +342,7 @@ const CORE = [
      停在舊版(線上照樣 network-first 拿新的)—— 守門是 test-version.js 的 E 節。
    ========================================================================== */
 /* @@REV-BEGIN */
-const BUILD = "998e1b49";
+const BUILD = "29708d03";
 const REV = {
   "./lift.html": "9b5c7c42a8162f20",
   "./img/lf-icon.png": "cf337f168a705ec2",
@@ -360,13 +360,13 @@ const REV = {
   "./js/shoot/solo.js": "8e3c2ad767dff68e",
   "./js/shoot/adapter.js": "31ba3325a9c08117",
   "./js/shoot/main.js": "886c35961bda7b9f",
-  "./findnum.html": "829166174b908bb6",
+  "./findnum.html": "8dc8d252b28760b0",
   "./img/fnm-icon.png": "d6a4d552bf523aef",
-  "./js/findnum/gen.js": "2b1464685df719f1",
+  "./js/findnum/gen.js": "d0152cb20bc67a32",
   "./js/findnum/ai.js": "b4254aba6b2e731d",
-  "./js/findnum/board.js": "1212ec9fc07417d6",
+  "./js/findnum/board.js": "75e84b7f2278bb96",
   "./js/findnum/solo.js": "cd3322dd39c2632b",
-  "./js/findnum/adapter.js": "80f1da1bb72aa6c1",
+  "./js/findnum/adapter.js": "178560291ec99245",
   "./js/findnum/main.js": "2cdda21170f42506",
   "./": "72394a1fbb5a3b7d",
   "./app.html": "fc5e251beef79e65",

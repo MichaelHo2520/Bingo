@@ -67,6 +67,8 @@ const FNMB = (function(){
       replay(g, "fnm-hit");
     }
   }
+  /* 退回沒人拿的樣子(連線:送不出去的那一格) */
+  function clear(i){ const g = cells[i]; if(g) g.classList.remove("fnm-got", "fnm-pend", "fnm-hit"); }
   /* 連線搶:已經點到、還在等伺服器確認(先描邊,確認後才染色) */
   function pend(i, on){ const g = cells[i]; if(g){ if(on) svg.appendChild(g); g.classList.toggle("fnm-pend", !!on); } }
   function wrong(i){ const g = cells[i]; if(g){ svg.appendChild(g); replay(g, "fnm-wrong"); } }
@@ -88,15 +90,16 @@ const FNMB = (function(){
     if(txt && countEl.textContent !== String(txt)){ countEl.textContent = txt; replay(countEl, "fnm-count-in"); }
     if(!txt) countEl.textContent = "";
   }
-  /* 格子上方飄一小句(只給「晚一步」用:會蓋住旁邊的號碼,別每次搶到都飄) */
+  /* 格子上方飄一小句(只給「晚一步 / 慢 0.06 秒 / 改判」用:會蓋住旁邊的號碼,別每次搶到都飄) */
   function pop(i, txt){
     if(!b || !b.mid[i]) return;
     const s = document.createElement("span"), k = size / (2 * (U + PAD)) * U;
     s.className = "fnm-pop";
     s.textContent = txt;
-    s.style.left = Math.max(34, Math.min(size - 34, size / 2 + b.mid[i][0] * k)) + "px";
-    s.style.top = (size / 2 + b.mid[i][1] * k) + "px";
     pops.appendChild(s);
+    const half = s.offsetWidth / 2 + 2;                              // 字數不一,靠邊的格子才不會被切掉
+    s.style.left = Math.max(half, Math.min(size - half, size / 2 + b.mid[i][0] * k)) + "px";
+    s.style.top = (size / 2 + b.mid[i][1] * k) + "px";
     setTimeout(() => s.remove(), 900);
   }
 
@@ -131,5 +134,5 @@ const FNMB = (function(){
   }
   function reset(){ render(null); cover(false); freeze(false); count(""); }
 
-  return { init, render, setTarget, paint, pend, wrong, hint, clearHint, cover, freeze, count, pop, fit, reset };
+  return { init, render, setTarget, paint, clear, pend, wrong, hint, clearHint, cover, freeze, count, pop, fit, reset };
 })();

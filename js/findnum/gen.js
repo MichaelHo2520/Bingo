@@ -14,6 +14,7 @@
      ③ **挑題的門檻依格數分開**(MIN_DIA):共用 30px 的話 50 格只有 18% 的盤面過得了。
      ④ 命中判定 = 「離哪個中心點最近」,因為格子就是這樣切出來的,跟畫面必然一致。
         推勻之後**最後一次的中心點與格子要成對**(格子由最終的 pts 切出來)。
+     ⑤ **judge() 只能看資料庫裡的那幾個數字**,不可以參考本機時鐘 —— 每一台各自判,答案要一樣。
    ========================================================================== */
 
 const FNM = (function(){
@@ -25,6 +26,9 @@ const FNM = (function(){
   const FREEZE_MS = 2000;               // 點錯停手多久
   const HINT_MS = 20000;                // 這麼久沒人找到就提示一次
   const HINT_AGAIN = 10000;             // 還是沒找到,隔這麼久再提示
+  const CAP_MS = 800;                   // 連線搶:點擊最多往前認這麼久 → 第一筆送達再過這麼久,這格就定案
+  const VOID_MS = 5000;                 // 晚這麼久才送達的(斷線後補送)整筆不算
+  const KEEP_MS = 300000;               // 對時樣本留多久
 
   function rng(seed, salt){
     let s = ((seed >>> 0) ^ Math.imul((salt >>> 0) + 1, 0x9E3779B9)) >>> 0;
@@ -174,6 +178,33 @@ const FNM = (function(){
     return g;
   }
 
-  return { SIZES, MIN_DIA, FREEZE_MS, HINT_MS, HINT_AGAIN, rng, build, pickSeed, hit, tap, hintGroup, edgeDist };
+  /* ---------- 連線搶:這一格算誰的 ----------
+     p = { at: 按下的遊戲時間(毫秒), sv: 伺服器收到的時間 };base = 遊戲時間 0 的伺服器時間。
+     按下的時間是各台自己報的,所以用「伺服器收到的時間」夾住:不會比收到還晚,也不能早超過 CAP_MS。
+     回傳算數的時間;整筆不算回 null。 */
+  function tapTime(p, base){
+    if(!p || typeof p.at !== "number" || typeof p.sv !== "number") return null;
+    const arr = p.sv - base;
+    if(arr - p.at > VOID_MS) return null;
+    return Math.max(arr - CAP_MS, Math.min(arr, p.at));
+  }
+  /* row = { 座位: p };skip = 不看哪個座位。最早的人拿走,同時就座位小的。沒有人回 null */
+  function judge(row, base, skip){
+    let best = null;
+    for(const k in row || {}){
+      const s = +k, t = s === skip ? null : tapTime(row[k], base);
+      if(t === null) continue;
+      if(!best || t < best.t || (t === best.t && s < best.s)) best = { s, t };
+    }
+    return best;
+  }
+  /* 對時:來回最快的那一次最準(誤差不會超過來回的一半)。list = [{ off, rtt, at }],沒有可用的回 null */
+  function pickOffset(list, now){
+    let best = null;
+    list.forEach(o => { if(now - o.at <= KEEP_MS && (!best || o.rtt <= best.rtt)) best = o; });
+    return best ? best.off : null;
+  }
+
+  return { CAP_MS, VOID_MS, tapTime, judge, pickOffset, SIZES, MIN_DIA, FREEZE_MS, HINT_MS, HINT_AGAIN, rng, build, pickSeed, hit, tap, hintGroup, edgeDist };
 })();
 if(typeof module !== "undefined") module.exports = FNM;
