@@ -330,7 +330,7 @@ const MP = MPCore.create((function(){
        五子棋 / 數獨 / 消消樂都是那樣,這一頁自己另立一套確實不一致。
      ⚠ 因此這一頁要**取消** .mj-room.playing .mj-room-foot{display:none}
        (見 styles.css 的 body.m16-mp 那條),否則對戰中晶片列整條被收起來。 */
-  function renderHud(){ ctx.renderPlayers(); }
+  function renderHud(){ ctx.renderPlayers(); M16B.paintTai(); }   // 圍坐時中央那塊也有一份台數
 
   /* ---------- 操作倒數的環(v1.58.4) ----------
      使用者:「吃碰這些選擇時,要有一個倒數的時間可以看,而且這個時間要好看一點,

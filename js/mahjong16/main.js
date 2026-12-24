@@ -110,6 +110,8 @@ M16B.mount({
 });
 // 盤面只知道座位號,名字由外面餵(單機用電腦的名字、連線用暱稱)
 M16B.setNames(seat=> Solo.active() ? Solo.seatName(seat) : MP.seatName(seat));
+// 台數同理(四家圍坐時畫在中央資訊盤)
+M16B.setTai(seat=> Solo.active() ? Solo.seatTai(seat) : MP.taiOf(MP.seatId(seat)));
 
 /* ---------- 進場選單 ---------- */
 $("m16GoOnline").addEventListener("click",()=>MP.openConnect());

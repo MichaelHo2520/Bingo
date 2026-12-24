@@ -75,6 +75,11 @@
      ⚠ 判準 `LAND` 的字串**必須與 styles.css 那條 @media 逐字相同**(同 FINE 的規矩),
        而且三個條件缺一不可 —— 少了 `pointer:coarse`,桌機把視窗拉矮就會中。
 
+   ── ★ ⑦ 四家圍坐牌桌(盤面寬 ≥ TBL_W 且高 ≥ TBL_H)──────────────────────────
+     夠寬的盤面(橫向手機 / 平板 / 電腦)改畫成一張木框綠桌,四家坐四邊。
+     幾何、理由與紅線全部在「四家圍坐」那一節(tableGeom / paintTable);
+     上面①~⑥ 講的是**直向與太矮的盤面**,那一套原封不動。
+
    ── ★★ 手牌可以自己拖著排(v1.82.0,照大老二 v1.80.0 那一套)─────────────────
      使用者:「台灣麻將,請你參考大老二,我想增加拖曳排序功能」。
      整段實作與「為什麼不那樣做」寫在**最後一節(拖曳排序)**;這裡只留四句
@@ -176,6 +181,8 @@ const M16B = (function(){
   /* 1200ms 是「牌桌整個安定下來」的量級(房間框畫完 + 字型換好 + 動作列第一次有內容 +
      開局補花)。拉太短會鎖在補花前的暫時值,太長則是使用者盯著看的時間變久 ——
      實測 844×390 一整局在 700ms 下還會變一次(32→38),1200 之後才穩。 */
+  /* 四家圍坐現在是不是開著(見「四家圍坐」那一節)。tblOff 只給測試頁用。 */
+  let tbl = false, tblOff = false;
   const WARM_MS = 1200;
   let warmUntil = 0, warmTimer = 0;
 
@@ -864,6 +871,12 @@ const M16B = (function(){
       return;
     }
 
+    /* ★ 四家圍坐 or 原本那一套。class 要**先**掛再量:圍坐時沒有捲軸保留區,
+       clientWidth 會差十幾 px。換邊時把牌寬地板放掉(兩套的牌寬互不相干)。 */
+    const tb = tableOn();
+    if(tb !== tbl){ tbl = tb; fitTw = 0; }
+    host.classList.toggle("m16-tbl", tbl);
+
     const box = host.clientWidth || 360;
     const avail = Math.max(200, box - 16);
     /* ★★ 我自己胡的那張:**不併進手牌,擺回「摸進來那一格」**(最右邊,v1.75.18)。
@@ -934,8 +947,12 @@ const M16B = (function(){
        用同一組(小)尺寸去算,不然那條直線會為了「養大對手那一欄」而把手牌砍小。
        ⚠ 一局結束(攤牌)不參與:那時整桌的牌都翻開,本來就該捲(見下面那條),
          降級救不了溢出,只會讓攤開的牌在結算那一刻縮一次。 */
-    landBig = landscape();
-    let h1 = draw(tw);
+    landBig = landscape() && !tbl;
+    if(tbl){
+      host.innerHTML = paintTable(hand, hasDraw, canAct, co, myWin);
+      paintNames(); paintTai();
+    }
+    let h1 = tbl ? 0 : draw(tw);
     if(landBig && !st.over && hh > 80 && h1 > hh + 2){ landBig = false; h1 = draw(tw); }
 
     /* ★★ 高度也要夾(v1.58.2)——「碰完牌就消失了」的真正機制在這裡。
@@ -953,7 +970,7 @@ const M16B = (function(){
        總高度暴增 → 這一段會把整副牌狠狠縮一次,而使用者看到的是「結算時牌忽然變小」
        (檔頭④那條紅線的反面)。盤面本來就是 overflow-y:auto,長高就捲,不必縮。
        下一局的 resetFit() 會重新量,所以也不會把這個凍結的值背著走。 */
-    if(!st.over && hh > 80 && h1 > hh + 2 && tw > TILE_MIN){
+    if(!tbl && !st.over && hh > 80 && h1 > hh + 2 && tw > TILE_MIN){
       const t2 = Math.max(TILE_MIN, Math.round(tw * 0.7));
       let nt = t2;
       if(t2 < tw){
@@ -993,7 +1010,7 @@ const M16B = (function(){
     }
     /* 記住這個容器尺寸下的牌寬(只縮不放的地板)。
        ⚠ 暖身期內只畫不記 —— 那幾幀量到的高度還不可信(見上面 WARM_MS 那段)。 */
-    if(!st.over && hh > 80 && !(warmUntil && Date.now() < warmUntil)) fitTw = cur;
+    if(!tbl && !st.over && hh > 80 && !(warmUntil && Date.now() < warmUntil)) fitTw = cur;
 
     const pool = host.querySelector(".m16-pool");
 
@@ -1042,7 +1059,7 @@ const M16B = (function(){
      ⚠ 一局結束(攤牌)時對手那一欄會暴增 → 這裡量到的 spare 是負的 → 自動不做,
        那正是想要的(那時盤面本來就該捲,見上面「一局結束不再重新夾牌寬」)。 */
   function fillPool(pool){
-    if(!landscape() || !host) return;
+    if(tbl || !landscape() || !host) return;
     const pl = pool || host.querySelector(".m16-pool");
     const fs = host.querySelector(".m16-foes");
     if(!pl || !fs) return;
@@ -1094,6 +1111,10 @@ const M16B = (function(){
     br = band.getBoundingClientRect();
     acts.style.setProperty("--m16ty", Math.round(br.top - pr.top) + "px");
     acts.style.setProperty("--m16th", Math.round(br.height) + "px");
+    /* ★ 動作列一搬,宣告面板要跟著重算:它的位置是「離動作列底邊多遠」,而 claimPanel()
+       跑在這一支**之前** —— 視窗縮放 / 轉向時會拿舊位置去算,面板整塊掉到手牌上。 */
+    const cp = panelOf(acts);
+    if(cp && !cp.classList.contains("hidden")) placeClaim(acts, cp);
   }
 
   /* 動作列那一格實際佔多寬 → 明牌帶右邊要讓出多少(v1.177.1)。
@@ -1167,7 +1188,7 @@ const M16B = (function(){
        「桌機與直向都對、只有橫置歪掉」的陷阱。先把 left/top 歸零量出 (0,0) 落在哪,
        再補差值,就與原點無關。 */
   function placeWall(pool){
-    if(!host) return;
+    if(!host || tbl) return;                             // 圍坐時它住在中央資訊盤裡,不必貼
     const wl = host.querySelector(".m16-wall");
     const pl = pool || host.querySelector(".m16-pool");
     if(!wl || !pl) return;
@@ -1243,8 +1264,13 @@ const M16B = (function(){
        ★ v1.58.3:花牌與明牌**併成同一排**(花牌在最前面,底色不同)。
          原本花牌自己一排,補到花就多一排 → 整副牌縮一次;而且花牌與明牌
          本來就是同一類東西(攤在桌上的),分兩排只是白吃一排高度。 */
-    html += '<div class="m16-mine">';
-    const mtw = Math.round(tw*0.82);
+    return html + mineHTML(plan, tw, Math.round(tw*0.82), hasDraw, canAct, co, myWin);
+  }
+
+  /* 我這一邊:攤出去的那一排 + 手牌。★ 直向 / 圍坐**共用同一份** ——
+     宣告、聽牌、拖曳、摸牌格全部掛在這裡的結構上,各寫一份一定會走鐘。 */
+  function mineHTML(plan, tw, mtw, hasDraw, canAct, co, myWin){
+    let html = '<div class="m16-mine">';
     const shown = [];
     if((st.flowers[me]||[]).length) shown.push(flowerHTML(st.flowers[me], mtw));
     (st.melds[me]||[]).forEach(m=>shown.push(meldHTML(m, mtw)));
@@ -1333,6 +1359,281 @@ const M16B = (function(){
       html += '</div>';
     });
     return html + '</div></div>';
+  }
+
+  /* ==========================================================================
+     ★★ 四家圍坐(寬盤面)
+     ──────────────────────────────────────────────────────────────────────────
+     使用者丟了一張 3D 麻將的截圖:「我們的台灣麻將有辦法把介面改成類似這樣嗎?」,
+     拍板「橫向手機、平板、電腦換新牌桌,直向手機維持現狀」。
+
+     ★ 舊文檔曾否決圍坐,理由是「側面兩家的牌轉 90° 會糊」。這一版的答案:
+       **牌面一律正放、一張都不轉**,側面兩家只有牌背才順著桌邊斜。
+     ★ 只有**桌子**是真的 3D(CSS rotateX);牌疊在上面、不跟著傾斜 ——
+       跟著傾斜的話上半桌的字會被壓扁又縮小,橫向手機上就認不出來了。
+     ★ 幾何是**純函式** tableGeom(寬, 高, 家數):同一個盤面尺寸永遠同一組數字,
+       不看牌河多長、誰攤了幾組 → 整副牌不會忽大忽小(檔頭④那整套夾取在這裡用不到)。
+       裝不下時縮的是**那一家自己**的明牌 / 牌河(fitGroups / fitRiver),不動別人。
+
+     ⚠⚠ 牌情:側面 / 對家那一排牌背**只畫 st.hands[seat].length 張**,不含摸進來那張。
+       宣告視窗中下一家還沒摸牌、沒人能宣告時他早就摸了 —— 牌背一多一少就等於
+       在桌上大大地畫出「有人在考慮吃碰」(notes/11 〇節第 1 條的第八條管道)。
+     ⚠ 「輪到誰」一律走 shownTurn(),理由同 foeHTML。
+     ⚠ 沿用 .m16-foe[data-seat] / .m16-fmelds / #m16Pool .m16-pt / .m16-pslot 這些
+       名字是刻意的:動效(fx.js 的 flyMeld)與 e2e 都靠它們找位置。
+     ========================================================================== */
+  const TBL_W = 600, TBL_H = 236;        // 直向手機最寬約 480,碰不到 600
+  const PW_MIN = 17;                     // 牌河的牌至少要這麼寬(比它小就不圍坐)
+  const TBL_S = 0.92;                    // 桌子遠端縮成近端的幾成(越小越斜,也越吃寬度)
+  function tableOn(){
+    if(tblOff || !host) return false;
+    // ⚠ 量外框(offset*)不是 client*:後者會被這一支自己切的 class 影響,會來回跳
+    const w = host.offsetWidth, h = host.offsetHeight;
+    if(w < TBL_W || h < (tbl ? TBL_H - 12 : TBL_H)) return false;
+    // 又窄又矮:圍坐擺得下但牌河認不出來 → 原本那一套比較好讀
+    return tableGeom(w, h, st ? st.seats : 4).pw >= (tbl ? PW_MIN - 1 : PW_MIN);
+  }
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  /* 第 k 個對手(k = 1 是下家)坐哪一邊。下家在右手邊,上家在左手邊(= 真牌桌)。 */
+  function sideOf(k, seats){
+    if(seats === 2) return "t";
+    if(seats === 3) return k === 1 ? "r" : "l";
+    return ["", "r", "t", "l"][k];
+  }
+
+  function tableGeom(W, H0, seats){
+    const H = Math.min(H0, Math.round(W * 1.02));          // 直立的平板:桌子不要拉成長條
+    const hasT = seats !== 3, hasS = seats !== 2;
+    const g = { W:W, H:H, top:Math.round((H0 - H) / 2), hasT:hasT, hasS:hasS };
+
+    /* --- 自己:手牌一排 + 上面那條明牌帶(倒數與「輪到誰」也在那條的右端) --- */
+    g.tw  = clamp(Math.min(Math.floor((W - 26) / (17 + DRAW_GAP)), Math.floor(H * 0.235 / 1.32)), 26, TILE_MAX);
+    g.edge = Math.ceil(g.tw * 0.16);                       // 手牌上緣那截厚度(CSS 畫的)
+    g.mtw = clamp(Math.round(g.tw * 0.55), 20, 36);
+    const handH = Math.round(g.tw * 1.32);
+    g.yHand = H - handH - 6;
+    g.bandH = Math.max(34, Math.round(g.mtw * 1.32) + 6);
+    g.yBand = g.yHand - g.edge - 3 - g.bandH;
+
+    /* --- 桌子:rotateX(30°),遠端縮成 TBL_S。式子是透視投影反推的 ---------- */
+    g.frame = clamp(Math.round(W * 0.014), 8, 16);
+    g.tabB = H - Math.round(handH * 0.3);
+    const vis = g.tabB - 2;
+    g.tabV = vis / (Math.cos(Math.PI / 6) * TBL_S);
+    g.persp = g.tabV * 0.5 / (1 / TBL_S - 1);
+    g.slope = (W / 2 * (1 - TBL_S)) / vis;                 // 桌邊每往下 1px 往外多少 px
+    const insetAt = y => g.slope * (g.tabB - y);
+
+    /* --- 三家對手 --- */
+    g.mt = clamp(Math.round(g.tw * (H >= 420 ? 0.58 : 0.45)), 18, 32);         // 別人攤出來的牌
+    g.bw = clamp(Math.round(g.tw * 0.40), 14, 28);         // 對家的牌背
+    g.bh = Math.round(g.bw * 1.32);
+    g.plate = g.tw >= 48 ? 26 : 21;                        // 名牌高
+    g.topY = 3;
+    g.topH = Math.max(g.bh, Math.round(g.mt * 1.32) + 6, g.plate);
+    const R0 = hasT ? g.topY + g.topH + 6 : g.frame + 8;
+    const R1 = g.yBand - 4;
+    g.R0 = R0; g.R1 = R1;
+    g.sw = Math.round(g.bw * 0.95);                        // 側面牌背的寬
+    g.boxW = 3 * g.mt + 2 + 6;                             // 一組三張(槓的第四張疊在中間)
+    const colTop = g.topY + g.plate + 5;
+    g.sh = clamp(Math.floor((R1 - colTop) / 17) - 1, 3, Math.round(g.bw * 0.72));
+    g.colY = colTop + Math.max(0, Math.round((R1 - colTop - 17 * (g.sh + 1)) * 0.3));
+    g.stripX = Math.round(insetAt(g.colY)) + g.frame + 3;  // 牌背那一條最上面的 x(往下順著桌邊外斜)
+    g.boxX = g.stripX + g.sw + 5;
+    g.colH = R1 - g.colY;
+    g.sideW = hasS ? g.boxX + g.boxW : g.frame + 8;
+
+    /* --- 四條牌河 + 中央資訊盤:從大往小試,第一個裝得下的就是它 ------------ */
+    const RH = R1 - R0, inner = W - 2 * (g.sideW + 6);
+    /* 一家的牌河要放得下幾張。實測打到流局(各 300 局,含吃碰搶輪):四人最多 17、三人 14、兩人 18。
+       矮盤面少留幾張換牌大一號 —— 真的打到那麼長時縮的只有那一家(fitRiver)。 */
+    const need = RH < 150 && seats !== 2 ? 14 : (seats === 3 ? 15 : 18);
+    const nv = hasT ? 2 : 1;                               // 直向疊幾條牌河:三人局沒有對家,那段高度給自己
+    const search = pmin => {
+      for(let pw = Math.min(42, Math.round(g.tw * 0.72)); pw >= 13; pw--){
+        const rh = Math.round(pw * 1.32) + 4, cw = pw + 2;
+        const rs = Math.floor(RH / rh);
+        const rc = Math.floor((RH - pmin - 5 * nv) / nv / rh);
+        if(rc < 1) continue;
+        for(let ks = hasS ? 7 : 0; ks >= (hasS ? 4 : 0); ks--){
+          if(hasS && ks * rs < need) break;
+          const mid = inner - (hasS ? 2 * (ks * cw + 10) : 0);
+          const kc = Math.min(rc === 1 ? 18 : (hasS ? 14 : 16), Math.floor(mid / cw));
+          if(mid < 160 || kc * rc < need) continue;
+          return { pw:pw, rh:rh, cw:cw, ks:ks, rs:Math.min(rs, Math.ceil(24 / Math.max(1, ks))),
+                   kc:kc, rc:Math.min(rc, Math.ceil(24 / kc)), mid:mid };
+        }
+      }
+      return null;
+      };
+    /* 盤面矮的時候資訊盤壓成**一行**(bar)換牌河變大 —— 橫向手機不壓的話牌只剩 13px,
+       矮視窗(筆電瀏覽器)只剩 17px。換得到 3px 以上才壓,夠高的盤面維持方盤。 */
+    const full = clamp(Math.round(RH * 0.26), 40, 120);
+    const a = search(full), b = search(22);
+    g.bar = !!b && (!a || (a.pw < 24 && b.pw >= a.pw + 3));
+    const pmin = g.bar ? 22 : full;
+    let best = g.bar ? b : a;
+    if(!best){                                             // 理論上到不了,留一組不會爆的
+      best = { pw:13, rh:21, cw:15, ks:hasS?4:0, rs:3, rc:1, mid:Math.max(160, inner - (hasS?140:0)) };
+      best.kc = Math.floor(best.mid / best.cw);
+    }
+    g.pw = best.pw;
+    const cx = W / 2, cy = (R0 + R1) / 2;
+    const ph = g.bar ? pmin : Math.min(150, RH - nv * (best.rc * best.rh + 5));
+    const pwid = g.bar ? Math.min(340, best.mid) : clamp(Math.round(ph * 1.5 + 50), 160, Math.min(250, best.mid));
+    g.panel = { x:Math.round(cx - pwid/2), y:Math.round(hasT ? cy - ph/2 : cy - (ph + 5 + best.rc * best.rh)/2), w:pwid, h:Math.round(ph) };
+    const cwid = best.kc * best.cw, chei = best.rc * best.rh;
+    const swid = best.ks * best.cw, shei = best.rs * best.rh;
+    g.rv = {
+      t: { x:Math.round(cx - cwid/2), y:g.panel.y - 5 - chei, w:cwid, h:chei },
+      b: { x:Math.round(cx - cwid/2), y:g.panel.y + g.panel.h + 5, w:cwid, h:chei },
+      l: { x:Math.round(cx - best.mid/2 - 10 - swid), y:Math.round(cy - shei/2), w:swid, h:shei },
+      r: { x:Math.round(cx + best.mid/2 + 10),        y:Math.round(cy - shei/2), w:swid, h:shei }
+    };
+    return g;
+  }
+
+  /* 一條牌河放 n 張時,這一家的牌該多寬(放得下就維持 pw)。 */
+  function fitRiver(n, bx, pw){
+    let w = pw;
+    while(w > 10 && Math.ceil(n / Math.max(1, Math.floor((bx.w + 2) / (w + 2)))) * (Math.round(w * 1.32) + 4) > bx.h) w--;
+    return w;
+  }
+  /* 幾組牌(每組幾張)擺進 bw × bh 的格子裡,牌該多寬。照 CSS 的 flex-wrap 逐列模擬。
+     組內一排放不下就自己折行(花牌最多八張、攤牌十六張)。 */
+  function fitGroups(sizes, bw, bh, max){
+    for(let w = max; w > 10; w--){
+      const per = Math.max(1, Math.floor((bw - 6 + 1) / (w + 1)));
+      let x = 0, y = 0, rowH = 0;
+      sizes.forEach(c => {
+        const gw = Math.min(c, per) * (w + 1) - 1 + 6;
+        const gh = Math.ceil(c / per) * (Math.round(w * 1.32) + 1) + 6;
+        if(x && x + gw > bw){ y += rowH + 3; x = 0; rowH = 0; }
+        x += gw + 3; rowH = Math.max(rowH, gh);
+      });
+      if(y + rowH <= bh) return w;
+    }
+    return 10;
+  }
+
+  function seatWindGlyph(seat){ return F.info(R.codeOf(MJT.seatWind(seat, st.dealer, st.seats))).glyph; }
+
+  /* 坐在桌邊的一家:名牌 + 牌背 + 花與明牌。內容與 foeHTML 是同一組記號,
+     ⚠ 那一支的註解(莊 / 連莊 / 聽 / 張數 / 攤牌的豁免條件)在這裡全部適用。 */
+  function seatHTML(seat, side, g){
+    const over = st.over, shown = !!over;
+    const hand = st.hands[seat], fl = st.flowers[seat] || [], melds = st.melds[seat] || [];
+    const cnt = hand.length;       // ⚠⚠ 同牌背那一排:不含摸進來那張,不然數字少 1 = 報牌
+    const tk = MJT.tingOf ? MJT.tingOf(st, seat) : null;
+    const winT = (over && over.type==="win" && over.seat===seat) ? over.tile : undefined;
+    const top = side === "t";
+    const sizes = [];
+    if(shown) sizes.push(hand.length);
+    if(!shown && fl.length) sizes.push(fl.length);
+    melds.forEach(m => sizes.push(m.k==="kong" && top ? 4 : 3));
+    if(shown && fl.length) sizes.push(fl.length);
+
+    const plate = '<div class="m16-plate">'+
+      '<span class="m16-wind">'+seatWindGlyph(seat)+'</span>'+
+      (seat===st.dealer ? '<span class="m16-dz">莊</span>'+lianHTML(st.dealerStreak) : '')+
+      (tk ? '<span class="m16-tg">'+(TING_LBL[tk]||"聽")+'</span>' : '')+
+      '<span class="m16-foename" data-seat="'+seat+'"></span>'+
+      (shown ? "" : '<span class="m16-cnt">'+cntBack()+cnt+'</span>')+'</div>';
+
+    // ⚠⚠ 只畫手上那幾張,不含摸進來那張(牌情,見這一節檔頭)
+    const strip = shown ? "" : '<div class="m16-strip" aria-hidden="true">'+
+      new Array(hand.length).fill('<i></i>').join("")+'</div>';
+
+    let bw, bh;
+    if(top){ bw = g.W - 2*g.sideW - 12 - 130 - (shown ? 0 : hand.length * g.bw + 8); bh = g.topH + (shown ? 4 : 0); }
+    else   { bw = shown ? g.boxX - g.stripX + g.boxW : g.boxW; bh = g.colH; }
+    // 兩側攤牌:手牌那一組要排得成 4 張一列,不然一列 3 張會攤得又長又空
+    const mt = fitGroups(sizes, bw, bh, shown && !top ? Math.min(g.mt, Math.floor((bw - 5) / 4) - 1) : g.mt);
+    const body = '<div class="m16-fmelds" style="--m16w:'+mt+'px">'+
+      (shown ? revealHTML(st, seat, mt, winT)
+             : (fl.length ? flowerHTML(fl, mt) : "") + melds.map(m => meldHTML(m, mt, true)).join(""))+
+      '</div>';
+
+    const pos = top
+      ? 'left:'+(g.sideW + 6)+'px;top:'+g.topY+'px;width:'+(g.W - 2*g.sideW - 12)+'px;height:'+g.topH+'px'
+      : (side==="l" ? 'left:0' : 'right:0')+';top:'+g.topY+'px;width:'+g.sideW+'px;height:'+(g.R1 - g.topY)+'px';
+    return '<div class="m16-foe m16-at-'+side+(!shown && shownTurn()===seat ? " on" : "")+(tk ? " ting" : "")+
+           (shown ? " shown" : "")+'" data-seat="'+seat+'" style="'+pos+'">'+plate+strip+body+'</div>';
+  }
+
+  /* 一家的牌河。最新那張照舊放大 + 紅框,但用負邊距抵掉 → 不佔版面、整排零重排。
+     被吃碰走的那一格照舊留 .m16-pslot(動效的起點)。 */
+  function riverHTML(seat, side, g, last, takenSeat){
+    const bx = g.rv[side], list = [];
+    st.discards.forEach((d, i) => { if(d.seat === seat) list.push({ t:d.t, i:i }); });
+    const w = fitRiver(list.length + (takenSeat === seat ? 1 : 0), bx, g.pw);
+    const big = Math.round(w * 1.24);
+    return '<div class="m16-rv m16-rv-'+side+'" data-seat="'+seat+'" style="--m16w:'+w+'px;left:'+bx.x+
+             'px;top:'+bx.y+'px;width:'+(bx.w + 1)+'px;height:'+bx.h+'px">'+
+      list.map(d => tileHTML(codeOf(d.t),
+        "m16-pt"+(d.i===last ? " last"+(dropFx ? " m16-dropin" : "") : ""),
+        ' data-seat="'+seat+'"'+(d.i===last ? ' style="--m16w:'+big+'px;--m16o:'+((w-big)/2)+'px"' : ''))).join("")+
+      (takenSeat === seat ? '<div class="m16-pslot" aria-hidden="true"></div>' : '')+
+      '</div>';
+  }
+
+  /* 中央資訊盤:圈風、牌山剩幾張、四家的門風與台數(全部是公開資訊)。 */
+  function panelHTML(g){
+    const p = g.panel;
+    let h = '<div class="m16-ctr'+(g.bar ? " m16-bar" : (p.h < 96 ? " m16-thin" : ""))+'" style="left:'+p.x+'px;top:'+p.y+
+            'px;width:'+p.w+'px;height:'+p.h+'px">';
+    for(let k=0;k<st.seats;k++){
+      const s = (me+k) % st.seats;
+      h += '<div class="m16-cs m16-cs-'+(k ? sideOf(k, st.seats) : "b")+
+           (!st.over && shownTurn()===s ? " on" : "")+'"><i>'+seatWindGlyph(s)+'</i><b data-tai="'+s+'"></b></div>';
+    }
+    return h + '<div class="m16-cm"><strong>'+F.info(codeOf(st.roundWind)).glyph+'風圈</strong>'+wallHTML()+'</div></div>';
+  }
+
+  /* 被拿走的那張原本在誰的牌河。state 沒有直接記,但推得出來:
+     食胡 → over.from;吃 / 碰 / 明槓 → 拿走的人(= 現在輪到的人)最近一組「跟別人要來」的牌。 */
+  function takenFrom(){
+    if(st.over) return (st.over.type==="win" && st.over.from!=null) ? st.over.from : -1;
+    const ms = st.melds[st.turn] || [];
+    for(let i=ms.length-1;i>=0;i--)
+      if(typeof ms[i].from==="number" && ms[i].from!==st.turn) return ms[i].from;
+    return -1;
+  }
+
+  function paintTable(hand, hasDraw, canAct, co, myWin){
+    const g = tableGeom(host.clientWidth, host.clientHeight, st.seats);
+    const last = st.taken ? -1 : st.discards.length - 1;
+    const ts = st.taken ? takenFrom() : -1;
+    let h = '<div class="m16-tb" style="top:'+g.top+'px;height:'+g.H+'px;--m16hy:'+g.yHand+'px;--m16by:'+(g.H - g.yBand - g.bandH)+
+      'px;--m16bh:'+g.bandH+'px;--m16bw:'+g.bw+'px;--m16sw:'+g.sw+'px;--m16sh:'+g.sh+'px;--m16pl:'+g.plate+
+      'px;--m16cy:'+(g.colY - g.topY)+'px;--m16sx:'+g.stripX+'px;--m16bx:'+g.boxX+'px;--m16sk:'+
+      (Math.atan(g.slope) * 180 / Math.PI).toFixed(2)+'deg">'+
+      '<div class="m16-desk" aria-hidden="true" style="height:'+g.tabB+'px;perspective:'+Math.round(g.persp)+'px">'+
+        '<i style="height:'+Math.round(g.tabV)+'px;border-width:'+g.frame+'px"></i></div>';
+    h += '<div class="m16-pool" id="m16Pool">'+riverHTML(me, "b", g, last, ts);
+    for(let k=1;k<st.seats;k++) h += riverHTML((me+k)%st.seats, sideOf(k, st.seats), g, last, ts);
+    h += '</div>'+panelHTML(g)+'<div class="m16-foes">';
+    for(let k=1;k<st.seats;k++) h += seatHTML((me+k)%st.seats, sideOf(k, st.seats), g);
+    h += '</div>';
+    /* 我的明牌:一排放不下就縮(最多讓到 0.62 寬,右端那格是倒數與「輪到誰」)*/
+    const mine = [];
+    if((st.flowers[me]||[]).length) mine.push(st.flowers[me].length);
+    (st.melds[me]||[]).forEach(m => mine.push(m.k==="kong" ? 4 : 3));
+    const mtw = fitGroups(mine, Math.round(g.W * 0.62), g.bandH, g.mtw);
+    return h + mineHTML({ rows:[hand], drawRow:0, tw:g.tw }, g.tw, mtw, hasDraw, canAct, co, myWin) + '</div>';
+  }
+
+  /* 各家台數由外面餵(單機 / 連線各有各的帳本),同 setNames。
+     ★ 可以單獨叫:連線的台數是另一筆交易,常常比牌局晚一步到。 */
+  let taiOf = null;
+  function paintTai(){
+    if(!host || !tbl) return;
+    [...host.querySelectorAll("[data-tai]")].forEach(el => {
+      const t = taiOf ? (+taiOf(+el.dataset.tai) || 0) : 0;
+      el.textContent = sgn(t) + " 台";
+      el.classList.toggle("neg", t < 0);
+    });
   }
 
   /* 一張手牌。宣告視窗時,屬於「目前這一組」的牌站起來,其他候選只點一顆小點。
@@ -1963,6 +2264,13 @@ const M16B = (function(){
     claimOpts(){ return claimOpts(); },
     claimCur(){ const co=claimOpts(); return co.length ? co[Math.min(copt,co.length-1)] : null; },
     setClaimCur(i){ const co=claimOpts(); if(i>=0&&i<co.length){ copt=i; render(); } },
+    /* 各家台數(圍坐時畫在中央資訊盤):fn(座位) → 台數;台數變了就叫 paintTai() */
+    setTai(fn){ taiOf = fn || null; paintTai(); },
+    paintTai,
+    /* 給測試:圍坐的純幾何 / 現在是不是圍坐 / 強制退回直向那一套 */
+    tableGeom, fitRiver, fitGroups,
+    tableOn(){ return tbl; },
+    _forceFlat(v){ tblOff = !!v; fitTw = 0; render(); },
     setNames(fn){ nameOf = fn || (s=>"座位 "+(s+1)); },
     /* 操作提示由盤面出,因為只有它知道這台裝置走一段式還是兩段式。
        ⚠⚠ **不要在這裡加「可以拖著排」**(v1.82.0 試過、當場退回來)——

@@ -495,6 +495,7 @@ const Solo = (function(){
       }
       box.innerHTML = h;
     }
+    M16B.paintTai();                      // 圍坐時中央那塊也有一份台數
     // 🎯 而不是 🀄(v1.133.0):這裡講的是「打幾局/打幾圈」的目標進度,理由與 adapter.js
     // 的 updateGoal() 同一條(grep 🎯 找另一份)。
     const g = $("m16SoloGoal");
@@ -740,6 +741,7 @@ const Solo = (function(){
     // 設定面板剛把「聽牌後自動摸切」打開那一刻,順手踢一次(不必等下一手才生效)
     kickAutoTing: maybeAutoTing,
     seatName, recText,
+    seatTai: function(s){ return tai[s] || 0; },
     active: function(){ return active; },
     playing: function(){ return active && !!st && !st.over; },
     /* 這一局的 state。給 e2e 與主控台看的(同 adapter 的 api.state)——
